@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Join The Alumni Network — CCL Connect</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="alumni.css">
+  <link rel="shortcut icon" href="ccl logo.ico.jpg" type="image/x-icon">
+  <script type="module" src="auth.js"></script>
+  <style>
+    body {
+      background-color: #FAFAFA;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 40px 20px;
+    }
+    .signup-wrap {
+      max-width: 580px;
+      width: 100%;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .brand-nav {
+      margin-bottom: 36px;
+    }
+    .brand-nav img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      margin: 0 auto 12px;
+    }
+    .brand-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--alumni-primary-dark);
+      letter-spacing: -0.2px;
+    }
+    .signup-header h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(30px, 4.5vw, 42px);
+      font-weight: 700;
+      color: var(--alumni-primary-dark);
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+    .signup-header p {
+      font-size: 18px;
+      color: #353F50;
+      margin-bottom: 32px;
+    }
+    .choice-container {
+      background: #FFFFFF;
+      border: 1px solid var(--alumni-border);
+      border-radius: var(--alumni-radius-lg);
+      padding: 36px 32px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      margin-bottom: 24px;
+    }
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      list-style: none;
+      padding: 0;
+      margin: 0 0 24px;
+    }
+    .choice-item-btn {
+      background-color: #F3F4F6;
+      color: #1F2937;
+      border: 1.5px solid transparent;
+      border-radius: 8px;
+      padding: 18px 24px;
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      width: 100%;
+    }
+    .choice-item-btn:hover {
+      background-color: var(--alumni-primary);
+      color: #FFFFFF;
+      border-color: var(--alumni-primary);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(27, 110, 58, 0.15);
+    }
+    .choice-item-btn span.tag-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.06);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .choice-item-btn:hover span.tag-pill {
+      background: rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+    }
+    .back-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--alumni-text-muted);
+      font-size: 13.5px;
+      text-decoration: none;
+      margin-top: 16px;
+      transition: color 0.15s ease;
+    }
+    .back-home:hover {
+      color: var(--alumni-primary);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="signup-wrap">
+    <!-- Brand Mark -->
+    <div class="brand-nav">
+      <a href="alumni.html" style="text-decoration:none;display:inline-block;">
+        <img src="ccl_logo-removebg-preview.png" alt="CCL Logo">
+        <div class="brand-name">CCL Connect</div>
+      </a>
+    </div>
+
+    <!-- Header -->
+    <header class="signup-header">
+      <h1>Join The Alumni Network</h1>
+      <p>Sign up as an alumni or current consultant</p>
+    </header>
+
+    <!-- Selection Box -->
+    <div class="choice-container">
+      <div id="protocolWarning" style="display:none;background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.45;margin-bottom:18px;text-align:left;">
+        <strong>Local Server Required:</strong> Firebase Authentication requires HTTP/HTTPS. Please run this site through a local server (e.g. <code>npx serve .</code> or VS Code Live Server) instead of opening the HTML file directly.
+      </div>
+      <ul class="choice-list">
+        <li>
+          <button type="button" onclick="openSignupFlow('alumni')" class="choice-item-btn">
+            <span style="display:flex;align-items:center;gap:12px;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+              </svg>
+              <span>Alumni Sign Up</span>
+            </span>
+            <span class="tag-pill">Graduated</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" onclick="openSignupFlow('consultant')" class="choice-item-btn">
+            <span style="display:flex;align-items:center;gap:12px;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+              </svg>
+              <span>Current Consultant Sign Up</span>
+            </span>
+            <span class="tag-pill">Active Member</span>
+          </button>
+        </li>
+      </ul>
+
+      <div style="font-size:14px;color:#4B5563;">
+        Already Have an Account? <a href="login.html" style="color:var(--alumni-primary);font-weight:700;text-decoration:underline;text-underline-offset:2px;">Log In</a>
+      </div>
+    </div>
+
+    <div>
+      <a href="alumni.html" class="back-home">← Back to CCL Alumni Overview</a>
+    </div>
+  </div>
+
+  <!-- ─── MODAL 1: QUICK REMINDER / PRIVACY (INTERSWITCH STYLE) ─── -->
+  <div class="modal-overlay" id="reminderModal">
+    <div class="modal-content">
+      <button type="button" class="modal-close-btn" onclick="closeAllModals()">&times;</button>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <span id="modalTrackBadge" class="portal-badge">Alumni & Former Consultant</span>
+      </div>
+      <h2>Quick Reminder</h2>
+      <p class="modal-desc">
+        For everyone's privacy and professional integrity, access to CCL Connect is restricted to verified CCL members and alumni.
+      </p>
+
+      <div class="reminder-box">
+        <strong>Community Confidentiality Rule:</strong><br>
+        Please avoid transmitting any confidential client materials, non-public firm information, or sensitive company data to alumni. By clicking Accept, you're confirming you understand and will follow this rule and our Community Standards.
+      </div>
+
+      <label class="reminder-checkbox-wrap">
+        <input type="checkbox" id="reminderCheckbox">
+        <span>
+          By clicking Accept, you confirm that you are an active or former member of the Consulting Club of Lagos and agree to our rules.
+        </span>
+      </label>
+
+      <button type="button" class="modal-submit-btn" id="reminderContinueBtn" disabled>
+        Accept & Continue to Registration →
+      </button>
+
+      <div class="modal-switch-text">
+        Already have an account? <a href="login.html">Log In here</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── MODAL 2: REGISTRATION FORM (CCL PRD VERIFIED) ─── -->
+  <div class="modal-overlay" id="registerModal">
+    <div class="modal-content">
+      <button type="button" class="modal-close-btn" onclick="closeAllModals()">&times;</button>
+      <h2>Complete Your Registration</h2>
+      <p class="modal-desc">
+        Submit your credentials for verification against the CCL membership registry.
+      </p>
+
+      <form id="registerForm">
+        <div class="modal-form-group">
+          <label for="regTrack">Membership Category *</label>
+          <select id="regTrack" class="modal-form-select" required>
+            <option value="alumni">Alumnus / Former Consultant (Graduated)</option>
+            <option value="consultant">Current Consultant / Active Member</option>
+          </select>
+        </div>
+
+        <div class="modal-form-group">
+          <label for="regName">Full Name *</label>
+          <input type="text" id="regName" class="modal-form-input" placeholder="e.g. Babatunde Adeyemi" required>
+        </div>
+
+        <div class="modal-form-group">
+          <label for="regEmail">Email Address (Work or Personal) *</label>
+          <input type="email" id="regEmail" class="modal-form-input" placeholder="name@organization.com" required>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="modal-form-group">
+            <label for="regCohort">CCL Cohort / Year *</label>
+            <input type="text" id="regCohort" class="modal-form-input" placeholder="e.g. 2023 / Spring" required>
+          </div>
+          <div class="modal-form-group">
+            <label for="regGradYear">Graduation Year</label>
+            <input type="text" id="regGradYear" class="modal-form-input" placeholder="e.g. 2024">
+          </div>
+        </div>
+
+        <div class="modal-form-group">
+          <label for="regOrg">Current Organization / Firm *</label>
+          <input type="text" id="regOrg" class="modal-form-input" placeholder="e.g. McKinsey, PwC, Unilag, etc." required>
+        </div>
+
+        <div class="modal-form-group">
+          <label for="regRole">Current Job Title / Position *</label>
+          <input type="text" id="regRole" class="modal-form-input" placeholder="e.g. Strategy Associate / Senior Consultant" required>
+        </div>
+
+        <div class="modal-form-group">
+          <label for="regPassword">Create Account Password *</label>
+          <div class="password-input-wrapper">
+            <input type="password" id="regPassword" class="modal-form-input" placeholder="Min 8 chars, upper, lower & number" autocomplete="new-password" required minlength="8">
+            <button type="button" class="password-toggle-btn" aria-label="Show password" onclick="togglePasswordVisibility(this)">
+              <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="modal-submit-btn">
+          Submit Verification Request →
+        </button>
+
+        <div id="registerFeedback" style="display:none;"></div>
+      </form>
+
+      <div class="modal-switch-text">
+        Already approved? <a href="login.html">Log In to your account</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="alumni.js"></script>
+  <script>
+    if (window.location.protocol === 'file:') {
+      const warn = document.getElementById('protocolWarning');
+      if (warn) warn.style.display = 'block';
+    }
+
+    // Auto-launch the pre-selected track when arriving from alumni.html (?track=alumni or ?track=consultant)
+    document.addEventListener('DOMContentLoaded', function () {
+      const params = new URLSearchParams(window.location.search);
+      const track = params.get('track');
+      if ((track === 'alumni' || track === 'consultant') && typeof window.openSignupFlow === 'function') {
+        window.openSignupFlow(track);
+      }
+    });
+  </script>
+</body>
+</html>

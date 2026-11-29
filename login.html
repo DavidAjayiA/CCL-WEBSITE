@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log In — CCL Connect</title>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="alumni.css">
+  <link rel="shortcut icon" href="ccl logo.ico.jpg" type="image/x-icon">
+  <script type="module" src="auth.js"></script>
+  <style>
+    body {
+      background-color: #FAFAFA;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 40px 20px;
+    }
+    .login-wrap {
+      max-width: 480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .brand-nav {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .brand-nav img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      margin: 0 auto 12px;
+    }
+    .brand-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--alumni-primary-dark);
+    }
+    .login-box {
+      background: #FFFFFF;
+      border: 1px solid var(--alumni-border);
+      border-radius: var(--alumni-radius-lg);
+      padding: 36px 32px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    }
+    .login-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .login-header h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--alumni-primary-dark);
+      margin-bottom: 6px;
+    }
+    .login-header p {
+      font-size: 14.5px;
+      color: var(--alumni-text-muted);
+    }
+    .back-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--alumni-text-muted);
+      font-size: 13.5px;
+      text-decoration: none;
+      margin-top: 20px;
+      transition: color 0.15s ease;
+      justify-content: center;
+      width: 100%;
+    }
+    .back-home:hover {
+      color: var(--alumni-primary);
+    }
+    .auth-notice-banner {
+      display: none;
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      color: #92400E;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+    .reset-panel {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      background: #F8FAF9;
+      border: 1px solid var(--alumni-border);
+      border-radius: 10px;
+    }
+    .reset-panel h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: var(--alumni-primary-dark);
+    }
+    .reset-panel p {
+      margin: 0 0 12px;
+      font-size: 12.5px;
+      color: var(--alumni-text-muted);
+      line-height: 1.45;
+    }
+    /* Rolling Status Loader */
+    .rolling-auth-box {
+      background: #FFFFFF;
+      border: 1.5px solid #C7E8D0;
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-top: 18px;
+      box-shadow: 0 4px 16px rgba(27, 110, 58, 0.08);
+      animation: fadeIn 0.25s ease;
+      text-align: left;
+    }
+    .rolling-auth-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .rolling-spinner {
+      width: 26px;
+      height: 26px;
+      border: 3px solid #E5E7EB;
+      border-top-color: var(--alumni-primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .rolling-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0D4220;
+      transition: all 0.25s ease;
+    }
+    .rolling-subtitle {
+      font-size: 12px;
+      color: #6B7280;
+      margin-top: 2px;
+      transition: all 0.25s ease;
+    }
+    .rolling-progress-track {
+      height: 4px;
+      background: #E5E7EB;
+      border-radius: 999px;
+      margin-top: 14px;
+      overflow: hidden;
+    }
+    .rolling-progress-bar {
+      height: 100%;
+      width: 25%;
+      background: linear-gradient(90deg, #1B6E3A, #10B981);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+    .rolling-steps-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .rolling-step-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #D1D5DB;
+      transition: background 0.3s ease;
+    }
+    .rolling-step-dot.active {
+      background: #1B6E3A;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="login-wrap">
+    <div class="brand-nav">
+      <a href="alumni.html" style="text-decoration:none;display:inline-block;">
+        <img src="ccl_logo-removebg-preview.png" alt="CCL Logo">
+        <div class="brand-name">CCL Connect</div>
+      </a>
+    </div>
+
+    <div class="login-box">
+      <div id="protocolWarning" class="auth-notice-banner" style="background:#FEF2F2;border-color:#FECACA;color:#991B1B;">
+        <strong>Local Server Required:</strong> Firebase Authentication requires HTTP/HTTPS. Please run this site through a local server (e.g. <code>npx serve .</code> or VS Code Live Server) instead of opening the HTML file directly.
+      </div>
+
+      <div id="authReasonBanner" class="auth-notice-banner"></div>
+
+      <!-- Role Switcher -->
+      <div style="display:flex;background:#F3F4F6;border-radius:8px;padding:4px;margin-bottom:24px;">
+        <button type="button" id="roleBtnMember" onclick="setLoginMode('member')" style="flex:1;padding:8px;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;background:#FFFFFF;color:#1B6E3A;box-shadow:0 1px 3px rgba(0,0,0,0.08);transition:all 0.15s ease;">
+          Member Portal
+        </button>
+        <button type="button" id="roleBtnAdmin" onclick="setLoginMode('admin')" style="flex:1;padding:8px;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;background:none;color:#6B7280;transition:all 0.15s ease;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Staff & Admin
+        </button>
+      </div>
+
+      <div class="login-header">
+        <h1 id="loginTitle">Welcome Back</h1>
+        <p id="loginSubtitle">Log in to access your verified CCL Connect portal</p>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <div class="modal-form-group">
+          <label for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" class="modal-form-input" placeholder="name@organization.com" autocomplete="email" required>
+        </div>
+
+        <div class="modal-form-group">
+          <label for="loginPass">Password</label>
+          <div class="password-input-wrapper">
+            <input type="password" id="loginPass" class="modal-form-input" placeholder="Enter your password" autocomplete="current-password" required>
+            <button type="button" class="password-toggle-btn" aria-label="Show password" onclick="togglePasswordVisibility(this)">
+              <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;font-size:13px;flex-wrap:wrap;gap:6px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--alumni-text-muted);">
+            <input type="checkbox" id="keepSignedIn" checked style="accent-color:var(--alumni-primary);"> Keep me signed in
+          </label>
+          <div style="display:flex;gap:12px;">
+            <a href="#" style="color:var(--alumni-text-muted);text-decoration:underline;" onclick="toggleVerifyCodePanel(event)">Verify with Code</a>
+            <a href="#" id="forgotPasswordLink" style="color:var(--alumni-primary);font-weight:500;" onclick="togglePasswordResetPanel(event)">Forgot Password?</a>
+          </div>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="modal-submit-btn">
+          Log In to Portal →
+        </button>
+
+        <div id="loginFeedback" style="display:none;"></div>
+      </form>
+
+      <!-- Inline Verification Code / Link Panel -->
+      <div id="verifyCodePanel" class="reset-panel" style="display:none;margin-top:16px;">
+        <h3>Verify Email with Link or Code</h3>
+        <p>If clicking the email link didn't work, paste the link or the code from the email below:</p>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="verifyCodeInput" class="modal-form-input" placeholder="Paste link or code (e.g. oobCode=...)" style="flex:1;margin:0;">
+          <button type="button" id="submitVerifyCodeBtn" class="modal-submit-btn" style="width:auto;padding:0 16px;white-space:nowrap;" onclick="submitVerifyCode()">Verify</button>
+        </div>
+        <div id="verifyCodeFeedback" style="display:none;margin-top:10px;font-size:12.5px;"></div>
+      </div>
+
+      <!-- Inline Password Reset Panel -->
+      <div id="passwordResetPanel" class="reset-panel">
+        <h3>Reset Your Password</h3>
+        <p>Enter your registered email address and we'll send you a secure password reset link.</p>
+        <div style="display:flex;gap:8px;">
+          <input type="email" id="resetEmailInput" class="modal-form-input" placeholder="name@organization.com" style="flex:1;margin:0;">
+          <button type="button" id="sendResetBtn" class="modal-submit-btn" style="width:auto;padding:0 16px;white-space:nowrap;" onclick="submitPasswordReset()">Send Link</button>
+        </div>
+        <div id="resetFeedback" style="display:none;margin-top:10px;font-size:12.5px;"></div>
+      </div>
+
+      <div class="modal-switch-text" style="margin-top:24px;">
+        Don't have an account yet? <a href="signup.html">Join The Alumni Network</a>
+      </div>
+    </div>
+
+    <a href="alumni.html" class="back-home">← Back to CCL Alumni Overview</a>
+  </div>
+
+  <script src="alumni.js"></script>
+  <script>
+    if (window.location.protocol === 'file:') {
+      const warn = document.getElementById('protocolWarning');
+      if (warn) warn.style.display = 'block';
+    }
+
+    window.currentLoginMode = 'member';
+    window.setLoginMode = function(mode) {
+      window.currentLoginMode = mode === 'admin' ? 'admin' : 'member';
+      const btnMember = document.getElementById('roleBtnMember');
+      const btnAdmin = document.getElementById('roleBtnAdmin');
+      const title = document.getElementById('loginTitle');
+      const subtitle = document.getElementById('loginSubtitle');
+      const submitBtn = document.getElementById('loginSubmitBtn');
+      const feedback = document.getElementById('loginFeedback');
+      if (feedback) feedback.style.display = 'none';
+
+      if (window.currentLoginMode === 'admin') {
+        if (btnAdmin) {
+          btnAdmin.style.background = '#FFFFFF';
+          btnAdmin.style.color = '#1B6E3A';
+          btnAdmin.style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)';
+        }
+        if (btnMember) {
+          btnMember.style.background = 'none';
+          btnMember.style.color = '#6B7280';
+          btnMember.style.boxShadow = 'none';
+        }
+        if (title) title.textContent = 'Administrator Console';
+        if (subtitle) subtitle.textContent = 'Sign in with your verified CCL administrator account';
+        if (submitBtn) submitBtn.textContent = 'Access Administrator Console →';
+      } else {
+        if (btnMember) {
+          btnMember.style.background = '#FFFFFF';
+          btnMember.style.color = '#1B6E3A';
+          btnMember.style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)';
+        }
+        if (btnAdmin) {
+          btnAdmin.style.background = 'none';
+          btnAdmin.style.color = '#6B7280';
+          btnAdmin.style.boxShadow = 'none';
+        }
+        if (title) title.textContent = 'Welcome Back';
+        if (subtitle) subtitle.textContent = 'Log in to access your verified CCL Connect portal';
+        if (submitBtn) submitBtn.textContent = 'Log In to Portal →';
+      }
+    };
+
+    window.togglePasswordResetPanel = function(e) {
+      if (e) e.preventDefault();
+      const panel = document.getElementById('passwordResetPanel');
+      const resetInput = document.getElementById('resetEmailInput');
+      const loginEmail = document.getElementById('loginEmail');
+      if (!panel) return;
+      const isOpen = panel.style.display === 'block';
+      panel.style.display = isOpen ? 'none' : 'block';
+      if (!isOpen && resetInput && loginEmail && loginEmail.value.trim()) {
+        resetInput.value = loginEmail.value.trim();
+      }
+    };
+
+    window.submitPasswordReset = async function() {
+      const resetInput = document.getElementById('resetEmailInput');
+      const feedback = document.getElementById('resetFeedback');
+      const btn = document.getElementById('sendResetBtn');
+      const email = resetInput ? resetInput.value.trim() : '';
+
+      if (!window.CCL_AUTH) {
+        if (feedback) {
+          feedback.style.display = 'block';
+          feedback.style.color = '#DC2626';
+          feedback.textContent = 'Authentication service is still initializing. Please try again in a moment.';
+        }
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      const res = await window.CCL_AUTH.sendPasswordReset(email);
+      btn.disabled = false;
+      btn.textContent = 'Send Link';
+
+      if (feedback) {
+        feedback.style.display = 'block';
+        feedback.style.color = res.success ? '#0D4220' : '#DC2626';
+        feedback.textContent = res.success ? res.message : res.error;
+      }
+    };
+
+    window.toggleVerifyCodePanel = function(e) {
+      if (e) e.preventDefault();
+      const panel = document.getElementById('verifyCodePanel');
+      if (!panel) return;
+      panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+    };
+
+    window.submitVerifyCode = async function() {
+      const input = document.getElementById('verifyCodeInput');
+      const feedback = document.getElementById('verifyCodeFeedback');
+      const btn = document.getElementById('submitVerifyCodeBtn');
+      const val = input ? input.value.trim() : '';
+
+      if (!val) {
+        if (feedback) {
+          feedback.style.display = 'block';
+          feedback.style.color = '#DC2626';
+          feedback.textContent = 'Please enter or paste your verification link or code.';
+        }
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+
+      if (!window.CCL_AUTH) {
+        await new Promise(r => window.addEventListener('ccl-auth-ready', r, { once: true }));
+      }
+
+      const res = await window.CCL_AUTH.verifyEmailWithCode(val);
+      btn.disabled = false;
+      btn.textContent = 'Verify';
+
+      if (feedback) {
+        feedback.style.display = 'block';
+        feedback.style.color = res.success ? '#0D4220' : '#DC2626';
+        feedback.textContent = res.success ? res.message : res.error;
+      }
+    };
+
+    // Auto-verify if arriving with oobCode in the query string
+    const urlParams = new URLSearchParams(window.location.search);
+    const actionCode = urlParams.get('oobCode');
+    const actionMode = urlParams.get('mode');
+    if (actionCode && (actionMode === 'verifyEmail' || !actionMode)) {
+      const runAutoVerify = async () => {
+        if (!window.CCL_AUTH) return;
+        const res = await window.CCL_AUTH.verifyEmailWithCode(actionCode);
+        const fb = document.getElementById('loginFeedback');
+        if (fb) {
+          fb.style.display = 'block';
+          fb.innerHTML = `
+            <div style="background:${res.success ? '#E6F4EC' : '#FEF2F2'};border:1px solid ${res.success ? '#1B6E3A' : '#FECACA'};border-radius:8px;padding:12px;margin-bottom:14px;color:${res.success ? '#0D4220' : '#DC2626'};font-size:13px;font-weight:600;">
+              ${res.message || res.error}
+            </div>
+          `;
+        }
+      };
+      if (window.CCL_AUTH) {
+        runAutoVerify();
+      } else {
+        window.addEventListener('ccl-auth-ready', runAutoVerify, { once: true });
+      }
+    }
+
+    // Check URL query params (?role=admin, ?reason=auth_required)
+    if (urlParams.get('role') === 'admin') {
+      window.setLoginMode('admin');
+    }
+    if (urlParams.get('reason') === 'auth_required') {
+      const banner = document.getElementById('authReasonBanner');
+      if (banner) {
+        banner.style.display = 'block';
+        banner.textContent = 'Sign in with a verified, approved CCL Connect account to access the portal.';
+      }
+    }
+  </script>
+</body>
+</html>

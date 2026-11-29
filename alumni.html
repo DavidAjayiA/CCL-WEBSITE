@@ -3,121 +3,225 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Alumni — Consulting Club of Lagos</title>
+  <title>CCL Connect — Alumni Network & Professional Community</title>
   <link rel="stylesheet" href="shared.css">
-  <link rel="stylesheet" href="inner.css">
-   <link rel="shortcut icon" href="ccl logo.ico.jpg" type="image/x-icon">
+  <link rel="stylesheet" href="alumni.css">
+  <link rel="shortcut icon" href="ccl logo.ico.jpg" type="image/x-icon">
 </head>
-<body>
+<body class="alumni-page-wrapper">
 
-<div class="page-hero">
-  <div class="page-hero-inner">
-    <span class="tag">Alumni Network</span>
-    <h1>They Started Here.<br>Now They're <em>Everywhere.</em></h1>
-    <p>CCL alumni are building careers at the world's most prestigious firms — and they keep coming back to invest in the next generation.</p>
-  </div>
-</div>
+  <!-- ─── PORTAL SUB-HEADER ─── -->
+  <header class="portal-subbar" id="portalSubbar">
+    <div class="portal-subbar-inner">
+      <div class="portal-brand">
+        <a href="alumni.html" class="portal-logo-link">
+          <img src="ccl_logo-removebg-preview.png" alt="CCL Logo" class="portal-logo-img">
+          <span class="portal-brand-text">CCL Connect</span>
+        </a>
+        <span class="portal-badge">Alumni & Consultant Network</span>
+      </div>
 
-<section class="sec">
-  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-bottom:60px;">
-    <div class="stat-block anim" data-delay="0"><div class="sb-num">200+</div><div class="sb-label">Alumni Worldwide</div></div>
-    <div class="stat-block anim" data-delay="0.06"><div class="sb-num">MBB</div><div class="sb-label">Top Firm Placements</div></div>
-    <div class="stat-block anim" data-delay="0.12"><div class="sb-num">30+</div><div class="sb-label">Active Mentors</div></div>
-    <div class="stat-block anim" data-delay="0.18"><div class="sb-num">12</div><div class="sb-label">Countries Represented</div></div>
-  </div>
+      <ul class="portal-nav-links">
+        <li><a href="index.html" style="color:var(--alumni-primary);font-weight:600;">Home</a></li>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#faqs">FAQs</a></li>
+      </ul>
 
-  <span class="tag anim">Success Stories</span>
-  <h2 class="section-title anim" data-delay="0.05" style="margin-bottom:36px;">Where CCL Takes You</h2>
+      <div class="portal-nav-actions">
+        <a href="login.html" class="btn-portal-login">Log In</a>
+        <a href="signup.html" class="btn-portal-join">Join Network</a>
+      </div>
+    </div>
+  </header>
 
-  <div class="alumni-grid">
-    <div class="alumni-card anim" data-delay="0">
-      <div class="alumni-av">TO</div>
-      <div class="alumni-name">Tunde Okafor</div>
-      <div class="alumni-firm">McKinsey & Company · Lagos</div>
-      <div class="alumni-quote">"CCL taught me to think rigorously and communicate clearly. Those skills are exactly what McKinsey looks for."</div>
-      <div class="alumni-class">CCL Class of 2022 · Business Administration</div>
-    </div>
-    <div class="alumni-card anim" data-delay="0.07">
-      <div class="alumni-av">AN</div>
-      <div class="alumni-name">Amaka Nwosu</div>
-      <div class="alumni-firm">KPMG Nigeria · Advisory</div>
-      <div class="alumni-quote">"The case competition coaching gave me confidence I didn't know I had. I walked into my KPMG interviews feeling ready."</div>
-      <div class="alumni-class">CCL Class of 2023 · Economics</div>
-    </div>
-    <div class="alumni-card anim" data-delay="0.14">
-      <div class="alumni-av">FK</div>
-      <div class="alumni-name">Fatima Kabir</div>
-      <div class="alumni-firm">PwC Nigeria · Deals Advisory</div>
-      <div class="alumni-quote">"My CCL mentor was a PwC director. That relationship got me through the door — and then my skills kept me there."</div>
-      <div class="alumni-class">CCL Class of 2022 · Finance</div>
-    </div>
-    <div class="alumni-card anim" data-delay="0.21">
-      <div class="alumni-av">DO</div>
-      <div class="alumni-name">David Obi</div>
-      <div class="alumni-firm">BCG · Johannesburg</div>
-      <div class="alumni-quote">"I never thought a Lagos student society would put me on the path to BCG. CCL completely changed my trajectory."</div>
-      <div class="alumni-class">CCL Class of 2021 · Engineering</div>
-    </div>
-    <div class="alumni-card anim" data-delay="0.28">
-      <div class="alumni-av">SI</div>
-      <div class="alumni-name">Sola Ibrahim</div>
-      <div class="alumni-firm">Flutterwave · Strategy</div>
-      <div class="alumni-quote">"The strategic thinking frameworks I learned at CCL are the foundation of how I approach every business challenge today."</div>
-      <div class="alumni-class">CCL Class of 2023 · Computer Science</div>
-    </div>
-    <div class="alumni-card anim" data-delay="0.35">
-      <div class="alumni-av">NE</div>
-      <div class="alumni-name">Ngozi Emeka</div>
-      <div class="alumni-firm">Deloitte · Consulting</div>
-      <div class="alumni-quote">"From bootcamp participant to Deloitte consultant — CCL was the bridge between where I was and where I wanted to be."</div>
-      <div class="alumni-class">CCL Class of 2022 · Accounting</div>
-    </div>
-  </div>
-</section>
+  <!-- ─── HERO SECTION: ULTRA-CLEAN SIMPLICITY ─── -->
+  <section class="alumni-hero">
+    <div class="alumni-hero-inner">
+      <div class="hero-proof-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#C9A84C" stroke="#C9A84C" stroke-width="1.5" style="flex-shrink:0;" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>50+ alumni & consultants across Lagos & beyond</span>
+      </div>
 
-<section class="sec-alt">
-  <div style="text-align:center;max-width:520px;margin:0 auto 48px;">
-    <span class="tag anim">Alumni Contribution</span>
-    <h2 class="section-title anim" data-delay="0.05">How Alumni Give Back</h2>
-    <p class="section-sub anim" data-delay="0.1" style="margin:12px auto 0;">Our alumni network is one of CCL's greatest assets. They return to mentor, speak, judge, and open doors.</p>
-  </div>
-  <div class="benefits-grid">
-    <div class="benefit-card anim" data-delay="0">
-      <div class="benefit-icon">🤝</div>
-      <h3>Mentoring</h3>
-      <p>Over 30 alumni are active mentors in our semester-long programme, guiding current members on career strategy and applications.</p>
-    </div>
-    <div class="benefit-card anim" data-delay="0.08">
-      <div class="benefit-icon">🎤</div>
-      <h3>Speaking at Events</h3>
-      <p>Alumni deliver talks, panels, and case simulations at CCL events throughout the year — sharing real-world insight.</p>
-    </div>
-    <div class="benefit-card anim" data-delay="0.16">
-      <div class="benefit-icon">⚖️</div>
-      <h3>Judging Competitions</h3>
-      <p>Alumni serve as judges and coaches in CCL case competitions, providing professional-level evaluation and feedback.</p>
-    </div>
-  </div>
-</section>
+      <h1>Stay Connected Wherever <em>Life Takes You.</em></h1>
+      <p class="alumni-hero-sub">
+        From Lagos to the world! Wherever your career takes you, stay connected to the moments, people, and opportunities that powered your journey.
+      </p>
 
-<section class="sec">
-  <div class="join-cta anim">
-    <h2>Are You a CCL Alumnus?</h2>
-    <p>Join the alumni network, give back through mentoring, or reconnect with your community.</p>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:28px;">
-      <a href="contact.html" class="btn btn-green">Reconnect with CCL →</a>
-      <a href="programs.html#mentorship" class="btn btn-outline">Become a Mentor</a>
-    </div>
-  </div>
-</section>
+      <!-- ─── FAST SIGNUP TRACK SELECTOR (ROUTES TO signup.html) ─── -->
+      <div class="interswitch-signup-box" id="join">
+        <div class="isb-header">
+          <h2>Join The Alumni Network</h2>
+          <p>Sign up as an alumni or current consultant</p>
+        </div>
 
-<style>
-.stat-block{background:var(--green-pale);border:1px solid var(--border);border-radius:16px;padding:28px;text-align:center;}
-.sb-num{font-family:'Cormorant Garamond',serif;font-size:40px;font-weight:700;color:var(--green-dark);}
-.sb-label{font-size:12px;color:var(--ink-muted);margin-top:4px;}
-@media(max-width:760px){div[style*="grid-template-columns:repeat(4"]{grid-template-columns:1fr 1fr!important;}}
-@media(max-width:480px){div[style*="grid-template-columns:repeat(4"]{grid-template-columns:1fr!important;}}
-</style>
-<script src="nav.js"></script>
+        <div class="track-grid">
+          <!-- Alumni Option -->
+          <a href="signup.html?track=alumni" class="track-card-btn">
+            <div class="track-icon-wrap">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="track-svg-icon" aria-hidden="true">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+              </svg>
+            </div>
+            <div class="track-title">Alumni Sign Up</div>
+            <div class="track-desc">Former consultants, graduated members & industry professionals</div>
+            <span class="track-badge">Verified Track</span>
+          </a>
+
+          <!-- Consultant Option -->
+          <a href="signup.html?track=consultant" class="track-card-btn">
+            <div class="track-icon-wrap">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="track-svg-icon" aria-hidden="true">
+                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+              </svg>
+            </div>
+            <div class="track-title">Current Consultant</div>
+            <div class="track-desc">Active student consultants, program fellows & associates</div>
+            <span class="track-badge">Cohort Track</span>
+          </a>
+        </div>
+
+        <div class="isb-footer">
+          <span>Already have an account?</span>
+          <a href="login.html" class="isb-login-link">Log In</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── 4-STEP ONBOARDING ─── -->
+  <section class="alumni-steps-section" id="how-it-works">
+    <div class="steps-inner">
+      <div class="steps-header">
+        <span class="eyebrow">Getting Started</span>
+        <h2>Back inside in four steps.</h2>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-badge">01</div>
+          <h3>Sign up fast</h3>
+          <p>Choose your track as an Alumnus or Current Consultant. We verify your CCL participation records — straightforward and secure.</p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-badge">02</div>
+          <h3>Build your profile</h3>
+          <p>Highlight your current role, firm, practice areas, and CCL leadership history to become discoverable across the network.</p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-badge">03</div>
+          <h3>Join the community</h3>
+          <p>Connect with consultants in your city, country, or target firm. Engage through private 1-on-1 conversations and alumni meetups.</p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-badge">04</div>
+          <h3>Browse opportunities</h3>
+          <p>Access exclusive consulting engagements, referral fast-tracks, case coaching sessions, and alumni-led mentorship slots.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── FAQS SECTION (ACCORDION) ─── -->
+  <section class="faqs-section" id="faqs">
+    <div class="faqs-inner">
+      <div class="faqs-header">
+        <span class="eyebrow">Questions & Answers</span>
+        <h2>Frequently Asked Questions</h2>
+        <p style="color:var(--alumni-text-muted);font-size:15px;margin-top:8px;">
+          Everything you need to know about joining and navigating CCL Connect.
+        </p>
+      </div>
+
+      <div class="faq-list">
+        <!-- FAQ 1 -->
+        <div class="faq-item active">
+          <button type="button" class="faq-question">
+            <span>Who is eligible to join CCL Connect?</span>
+            <span class="faq-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+          </button>
+          <div class="faq-answer">
+            <p>CCL Connect is an exclusive, verified professional network. Membership is open to two primary groups: (1) Alumni and former consultants who completed CCL programs and have transitioned into the workforce or advanced studies, and (2) Active consultants and program fellows currently serving in the club.</p>
+          </div>
+        </div>
+
+        <!-- FAQ 2 -->
+        <div class="faq-item">
+          <button type="button" class="faq-question">
+            <span>How does the membership verification process work?</span>
+            <span class="faq-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+          </button>
+          <div class="faq-answer">
+            <p>Unlike public platforms like LinkedIn where anyone can sign up, CCL Connect verifies every applicant against our official cohort records and program rosters. Once you submit your registration request and verify your email, an administrator confirms your track and cohort before granting access.</p>
+          </div>
+        </div>
+
+        <!-- FAQ 3 -->
+        <div class="faq-item">
+          <button type="button" class="faq-question">
+            <span>Can current student consultants connect with senior alumni?</span>
+            <span class="faq-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+          </button>
+          <div class="faq-answer">
+            <p>Yes! Both active consultants and alumni are welcomed into the ecosystem. This enables current members to access mentorship, seek case guidance, and discover career opportunities early in their university journey.</p>
+          </div>
+        </div>
+
+        <!-- FAQ 4 -->
+        <div class="faq-item">
+          <button type="button" class="faq-question">
+            <span>How does private 1-on-1 messaging work?</span>
+            <span class="faq-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+          </button>
+          <div class="faq-answer">
+            <p>Once your account is approved and activated, you can search for colleagues in the directory, open their profile, and initiate a secure one-on-one direct conversation. Notifications alert members to incoming messages while preserving strict member privacy.</p>
+          </div>
+        </div>
+
+        <!-- FAQ 5 -->
+        <div class="faq-item">
+          <button type="button" class="faq-question">
+            <span>Is there any membership fee or cost to use CCL Connect?</span>
+            <span class="faq-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+          </button>
+          <div class="faq-answer">
+            <p>No. Access to the core directory, professional profiles, messaging, and the opportunities board is completely free for all verified CCL alumni and active consultants.</p>
+          </div>
+        </div>
+
+        <!-- FAQ 6 -->
+        <div class="faq-item">
+          <button type="button" class="faq-question">
+            <span>How can alumni get involved as mentors or case coaches?</span>
+            <span class="faq-chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+          </button>
+          <div class="faq-answer">
+            <p>During signup or inside your profile settings, you can check the "Willing to Mentor" indicator and specify your practice areas (e.g. MBB case prep, M&A due diligence, tech product management). Current consultants can then send mentorship requests directly through the platform.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── FINAL CALL TO ACTION ─── -->
+  <section class="alumni-final-cta">
+    <div class="final-cta-box">
+      <h2>Ready to reconnect with the CCL community?</h2>
+      <p>
+        Join over 200 consultants and alumni shaping the future of African business. Registration takes less than two minutes.
+      </p>
+      <div class="final-cta-actions">
+        <a href="signup.html" class="btn-cta-light" style="text-decoration:none;">Join The Network Now →</a>
+        <a href="login.html" class="btn-cta-outline-light">Log In to Portal</a>
+      </div>
+    </div>
+  </section>
+
+  <script src="nav.js"></script>
+  <script src="alumni.js"></script>
 </body>
 </html>

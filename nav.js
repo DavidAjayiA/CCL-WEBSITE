@@ -12,8 +12,8 @@
     { href: 'blog.html',       label: 'Insights' },
     // { href: 'alumni.html',     label: 'Alumni' },
     { href: 'gallery.html',    label: 'Gallery' },
-    // { href: 'partners.html',   label: 'Partners' },
     { href: 'contact.html',    label: 'Contact' },
+    { href: 'donate.html',   label: 'donate' },
   ];
 
   const navHTML = `
@@ -30,7 +30,7 @@
     <ul class="nav-links">
       ${navLinks.map(l => `<li><a href="${l.href}" class="${currentPage === l.href ? 'active' : ''}">${l.label}</a></li>`).join('')}
     </ul>
-    <a href="https://forms.gle/YUV48qoZho97rr2R9" target="_blank" class="nav-cta-btn btn">Join CCL →</a>
+    <a href="https://docs.google.com/forms/d/1WCo7AkITUX7G3pdMrhQibRY9mBdYHvgEscB58MFmJ_Y/viewform?edit_requested=true" target="_blank" class="nav-cta-btn btn">Join CCL →</a>
     <button class="nav-hamburger" id="hamburger" aria-label="Open menu">
       <span></span><span></span><span></span>
     </button>
@@ -69,6 +69,7 @@
           <li><a href="programs.html">Programs</a></li>
           <li><a href="events.html">Events</a></li>
           <li><a href="index.html">Home</a></li>
+
         </ul>
       </div>
       <div class="footer-col">
@@ -77,6 +78,8 @@
           <li><a href="blog.html">Insights</a></li>
           <li><a href="executive.html">Executive Team</a></li>
           <li><a href="gallery.html">Gallery</a></li>
+          <li><a href="alumni.html">Alumni</a></li>
+
         </ul>
       </div>
       <div class="footer-col">
@@ -94,13 +97,21 @@
     </div>
   </footer>`;
 
-  document.body.insertAdjacentHTML('afterbegin', navHTML);
-  document.body.insertAdjacentHTML('beforeend', footerHTML);
+  // Only inject main site navbar on non-alumni pages (alumni.html uses dedicated PORTAL SUB-HEADER)
+  if (currentPage !== 'alumni.html') {
+    document.body.insertAdjacentHTML('afterbegin', navHTML);
 
-  // Hamburger toggle
-  document.getElementById('hamburger').addEventListener('click', () => {
-    document.getElementById('mobileMenu').classList.toggle('open');
-  });
+    // Hamburger toggle
+    const hamburger = document.getElementById('hamburger');
+    if (hamburger) {
+      hamburger.addEventListener('click', () => {
+        const mobileMenu = document.getElementById('mobileMenu');
+        if (mobileMenu) mobileMenu.classList.toggle('open');
+      });
+    }
+  }
+
+  document.body.insertAdjacentHTML('beforeend', footerHTML);
 
   // Scroll observer for animations
   const observer = new IntersectionObserver(entries => {

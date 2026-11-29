@@ -1,0 +1,514 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — CCL Connect Alumni Network
+// ===============================================================
+//
+// Collection: users
+// Document ID: {uid} (Firebase Auth UID)
+// Fields:
+//   - uid: string (required, immutable, 1..128 chars, == request.auth.uid on create)
+//   - email: string (required, immutable, valid email, <= 254 chars, matches token email case-insensitively on create)
+//   - name: string (required, 2..120 chars after trim)
+//   - role: string (required, enum: 'member' | 'admin'; 'member' on create; admin-only mutable for other users)
+//   - status: string (required, enum: 'pending' | 'authorized' | 'rejected' | 'suspended'; 'pending' on create; admin-only mutable for other users)
+//   - membershipType: string (required, immutable, enum: 'alumni' | 'consultant')
+//   - category: string (optional, <= 60 chars; admin-only mutable)
+//   - track: string (optional, <= 80 chars; admin-only mutable)
+//   - institution: string (optional, <= 120 chars; owner-mutable when authorized)
+//   - jobRole: string (optional, <= 120 chars; owner-mutable when authorized)
+//   - cohort: string (optional, <= 60 chars; owner-mutable when authorized)
+//   - gradYear: string (optional, <= 20 chars; owner-mutable when authorized)
+//   - headline: string (optional, <= 200 chars; owner-mutable when authorized)
+//   - bio: string (optional, <= 1000 chars; owner-mutable when authorized)
+//   - avatar: string (optional, <= 500 chars, disallows javascript:/vbscript:/data: URI schemes; owner-mutable when authorized)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create and update)
+//   - authorizedAt: timestamp | null (required key, null on create; admin-only mutable)
+//   - authorizedBy: string | null (required key, null on create, <= 254 chars when string; admin-only mutable)
+//
+// Collection: opportunities
+// Document ID: {oppId}
+// Published job, internship, and project opportunities.
+// Fields:
+//   - title: string (required, 1..200 chars after trim)
+//   - org: string (required, 1..200 chars after trim)
+//   - category: string (required, 1..100 chars)
+//   - desc: string (required, 1..5000 chars)
+//   - location: string (optional, <= 200 chars)
+//   - deadline: string (optional, <= 100 chars)
+//   - link: string (optional, <= 1000 chars)
+//   - postedBy: string (optional, <= 254 chars)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create and update)
+//
+// Collection: announcements
+// Document ID: {announcementId}
+// Broadcast announcements for members and network updates.
+// Fields:
+//   - title: string (required, 1..200 chars)
+//   - category: string (required, 1..100 chars)
+//   - body: string (required, 1..5000 chars)
+//   - priority: string (optional, <= 50 chars)
+//   - date: string (optional, <= 100 chars)
+//   - postedBy: string (optional, <= 254 chars)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - updatedAt: timestamp (required, == request.time on create and update)
+//
+// Collection: auditLogs
+// Document ID: {logId} (auto-generated)
+// Append-only administrative audit trail.
+// Fields:
+//   - action: string (required, non-empty after trim, <= 300 chars)
+//   - actorUid: string (required, == request.auth.uid)
+//   - actorEmail: string (required, valid email, matches token email case-insensitively)
+//   - targetUid: string (required, <= 128 chars)
+//   - createdAt: timestamp (required, == request.time)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the target userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user has a verified email address in their ID token
+    function isEmailVerified() {
+      return isAuthenticated() &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true &&
+             'email' in request.auth.token &&
+             request.auth.token.email is string &&
+             request.auth.token.email.size() > 0;
+    }
+
+    // Check if a supplied email matches the authenticated user's token email (case-insensitive)
+    function matchesAuthEmail(email) {
+      return isAuthenticated() &&
+             'email' in request.auth.token &&
+             request.auth.token.email is string &&
+             email is string &&
+             email.lower() == request.auth.token.email.lower();
+    }
+
+    // Check optional Firebase Auth custom admin claim safely
+    function hasAdminClaim() {
+      return isAuthenticated() &&
+             'admin' in request.auth.token &&
+             request.auth.token.admin == true;
+    }
+
+    // Check if the caller has an authorized admin profile in Firestore
+    function isFirestoreAdmin() {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(userPath) &&
+             get(userPath).data.role == 'admin' &&
+             get(userPath).data.status == 'authorized';
+    }
+
+    // Verified, authorized platform administrator (Firestore RBAC or custom claim not suspended)
+    function isAdmin() {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return isEmailVerified() && (
+        isFirestoreAdmin() ||
+        (hasAdminClaim() && (!exists(userPath) || get(userPath).data.status == 'authorized'))
+      );
+    }
+
+    // Verified, authorized network member (includes authorized admins)
+    function isAuthorizedMember() {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return isEmailVerified() &&
+             exists(userPath) &&
+             get(userPath).data.status == 'authorized' &&
+             get(userPath).data.role in ['member', 'admin'];
+    }
+
+    // Verify UID matches authenticated caller on create
+    function uidUnchanged() {
+      return 'uid' in request.resource.data &&
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    // Verify UID is never modified on update
+    function uidNotModified() {
+      return 'uid' in request.resource.data &&
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate basic email format and bounded length
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 3 &&
+             email.size() <= 254 &&
+             email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    // Validate an optional string field (if present, must be string within max length)
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validate optional avatar string (bounded length, blocks dangerous script/data URI schemes)
+    function isValidOptionalAvatar(data) {
+      return !('avatar' in data) ||
+             (data.avatar is string &&
+              data.avatar.size() <= 500 &&
+              !data.avatar.lower().matches('\\s*(javascript|vbscript|data):.*'));
+    }
+
+    // ===============================================================
+    // Domain Validators (Applied on BOTH create and update)
+    // ===============================================================
+
+    function userAllowedKeys() {
+      return [
+        'uid',
+        'email',
+        'name',
+        'role',
+        'status',
+        'membershipType',
+        'category',
+        'track',
+        'institution',
+        'jobRole',
+        'cohort',
+        'gradYear',
+        'headline',
+        'bio',
+        'avatar',
+        'createdAt',
+        'updatedAt',
+        'authorizedAt',
+        'authorizedBy'
+      ];
+    }
+
+    function userRequiredKeys() {
+      return [
+        'uid',
+        'email',
+        'name',
+        'role',
+        'status',
+        'membershipType',
+        'createdAt',
+        'updatedAt',
+        'authorizedAt',
+        'authorizedBy'
+      ];
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasOnly(userAllowedKeys()) &&
+             data.keys().hasAll(userRequiredKeys()) &&
+             data.uid is string &&
+             data.uid.size() >= 1 &&
+             data.uid.size() <= 128 &&
+             isValidEmail(data.email) &&
+             data.name is string &&
+             data.name.trim().size() >= 2 &&
+             data.name.size() <= 120 &&
+             data.role in ['member', 'admin'] &&
+             data.status in ['pending', 'authorized', 'rejected', 'suspended'] &&
+             data.membershipType in ['alumni', 'consultant'] &&
+             isValidOptionalString(data, 'category', 60) &&
+             isValidOptionalString(data, 'track', 80) &&
+             isValidOptionalString(data, 'institution', 120) &&
+             isValidOptionalString(data, 'jobRole', 120) &&
+             isValidOptionalString(data, 'cohort', 60) &&
+             isValidOptionalString(data, 'gradYear', 20) &&
+             isValidOptionalString(data, 'headline', 200) &&
+             isValidOptionalString(data, 'bio', 1000) &&
+             isValidOptionalAvatar(data) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             (data.authorizedAt == null || data.authorizedAt is timestamp) &&
+             (data.authorizedBy == null ||
+              (data.authorizedBy is string &&
+               data.authorizedBy.size() >= 1 &&
+               data.authorizedBy.size() <= 254));
+    }
+
+    // Branch A: Verified, authorized owner editing their own safe profile fields
+    function isOwnerProfileUpdate(uid) {
+      let diff = request.resource.data.diff(resource.data);
+      let ownerMutableFields = [
+        'name',
+        'institution',
+        'jobRole',
+        'cohort',
+        'gradYear',
+        'headline',
+        'bio',
+        'avatar',
+        'updatedAt'
+      ];
+      let ownerImmutableFields = [
+        'uid',
+        'email',
+        'role',
+        'status',
+        'membershipType',
+        'category',
+        'track',
+        'createdAt',
+        'authorizedAt',
+        'authorizedBy'
+      ];
+      return isOwner(uid) &&
+             isEmailVerified() &&
+             resource.data.status == 'authorized' &&
+             diff.affectedKeys().hasOnly(ownerMutableFields) &&
+             !diff.affectedKeys().hasAny(ownerImmutableFields) &&
+             uidNotModified() &&
+             request.resource.data.email == resource.data.email &&
+             request.resource.data.role == resource.data.role &&
+             request.resource.data.status == resource.data.status &&
+             request.resource.data.membershipType == resource.data.membershipType &&
+             request.resource.data.createdAt == resource.data.createdAt &&
+             request.resource.data.authorizedAt == resource.data.authorizedAt &&
+             request.resource.data.authorizedBy == resource.data.authorizedBy &&
+             request.resource.data.updatedAt == request.time;
+    }
+
+    // Branch B: Verified, authorized admin performing governance updates
+    function isAdminGovernanceUpdate(uid) {
+      let diff = request.resource.data.diff(resource.data);
+      let adminMutableFields = [
+        'status',
+        'role',
+        'category',
+        'track',
+        'authorizedAt',
+        'authorizedBy',
+        'updatedAt'
+      ];
+      let immutableFields = [
+        'uid',
+        'email',
+        'membershipType',
+        'createdAt'
+      ];
+      return isAdmin() &&
+             diff.affectedKeys().hasOnly(adminMutableFields) &&
+             !diff.affectedKeys().hasAny(immutableFields) &&
+             uidNotModified() &&
+             request.resource.data.email == resource.data.email &&
+             request.resource.data.membershipType == resource.data.membershipType &&
+             request.resource.data.createdAt == resource.data.createdAt &&
+             request.resource.data.updatedAt == request.time &&
+             // Prevent admin from demoting or suspending themselves
+             (!diff.affectedKeys().hasAny(['role', 'status']) || uid != request.auth.uid);
+    }
+
+    function opportunityAllowedKeys() {
+      return [
+        'title',
+        'org',
+        'category',
+        'location',
+        'deadline',
+        'desc',
+        'link',
+        'createdAt',
+        'updatedAt',
+        'postedBy'
+      ];
+    }
+
+    function opportunityRequiredKeys() {
+      return [
+        'title',
+        'org',
+        'category',
+        'desc',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function isValidOpportunity(data) {
+      return data.keys().hasOnly(opportunityAllowedKeys()) &&
+             data.keys().hasAll(opportunityRequiredKeys()) &&
+             data.title is string &&
+             data.title.trim().size() >= 1 &&
+             data.title.size() <= 200 &&
+             data.org is string &&
+             data.org.trim().size() >= 1 &&
+             data.org.size() <= 200 &&
+             data.category is string &&
+             data.category.size() >= 1 &&
+             data.category.size() <= 100 &&
+             data.desc is string &&
+             data.desc.size() >= 1 &&
+             data.desc.size() <= 5000 &&
+             isValidOptionalString(data, 'location', 200) &&
+             isValidOptionalString(data, 'deadline', 100) &&
+             isValidOptionalString(data, 'link', 1000) &&
+             isValidOptionalString(data, 'postedBy', 254) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function announcementAllowedKeys() {
+      return [
+        'title',
+        'category',
+        'priority',
+        'date',
+        'body',
+        'postedBy',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function announcementRequiredKeys() {
+      return [
+        'title',
+        'category',
+        'body',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasOnly(announcementAllowedKeys()) &&
+             data.keys().hasAll(announcementRequiredKeys()) &&
+             data.title is string &&
+             data.title.trim().size() >= 1 &&
+             data.title.size() <= 200 &&
+             data.category is string &&
+             data.category.size() >= 1 &&
+             data.category.size() <= 100 &&
+             data.body is string &&
+             data.body.size() >= 1 &&
+             data.body.size() <= 5000 &&
+             isValidOptionalString(data, 'priority', 50) &&
+             isValidOptionalString(data, 'date', 100) &&
+             isValidOptionalString(data, 'postedBy', 254) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      let allowedKeys = ['action', 'actorUid', 'actorEmail', 'targetUid', 'createdAt'];
+      return data.keys().hasOnly(allowedKeys) &&
+             data.keys().hasAll(allowedKeys) &&
+             data.action is string &&
+             data.action.trim().size() >= 1 &&
+             data.action.size() <= 300 &&
+             data.actorUid is string &&
+             data.actorUid == request.auth.uid &&
+             isValidEmail(data.actorEmail) &&
+             matchesAuthEmail(data.actorEmail) &&
+             data.targetUid is string &&
+             data.targetUid.size() <= 128 &&
+             data.createdAt is timestamp &&
+             data.createdAt == request.time;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{uid} {
+      // Owners can read their own profile even before email verification/approval
+      // so the login flow can show verification/pending status.
+      // Verified authorized admins can read all profiles.
+      // Verified authorized members can read authorized member profiles.
+      allow get: if isOwner(uid) ||
+                    isAdmin() ||
+                    (isAuthorizedMember() && resource.data.status == 'authorized');
+
+      // Verified authorized admins can list all users.
+      // Verified authorized members can list ONLY when the query constrains status == 'authorized'.
+      allow list: if isAdmin() ||
+                     (isAuthorizedMember() && resource.data.status == 'authorized');
+
+      // Self-registration only: forces role='member', status='pending',
+      // null authorization metadata, server timestamps, and token email match.
+      allow create: if isOwner(uid) &&
+                       isValidUser(request.resource.data) &&
+                       uidUnchanged() &&
+                       matchesAuthEmail(request.resource.data.email) &&
+                       request.resource.data.role == 'member' &&
+                       request.resource.data.status == 'pending' &&
+                       request.resource.data.authorizedAt == null &&
+                       request.resource.data.authorizedBy == null &&
+                       request.resource.data.createdAt == request.time &&
+                       request.resource.data.updatedAt == request.time;
+
+      // Validator runs on BOTH owner profile updates and admin governance updates.
+      allow update: if isValidUser(request.resource.data) &&
+                       (isOwnerProfileUpdate(uid) || isAdminGovernanceUpdate(uid));
+
+      // Prevent client-side deletion of user accounts/records.
+      allow delete: if false;
+    }
+
+    match /opportunities/{oppId} {
+      // Public / consultant clients can view opportunities in real time.
+      allow read: if true;
+
+      // Only verified authorized administrators can create, update, or delete opportunities.
+      allow create: if isAdmin() &&
+                       isValidOpportunity(request.resource.data) &&
+                       request.resource.data.createdAt == request.time &&
+                       request.resource.data.updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+                       isValidOpportunity(request.resource.data) &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      // Public / consultant clients can view announcements in real time.
+      allow read: if true;
+
+      // Only verified authorized administrators can create, update, or delete announcements.
+      allow create: if isAdmin() &&
+                       isValidAnnouncement(request.resource.data) &&
+                       request.resource.data.createdAt == request.time &&
+                       request.resource.data.updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+                       isValidAnnouncement(request.resource.data) &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    match /auditLogs/{logId} {
+      // Append-only audit trail readable and creatable exclusively by verified authorized admins.
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidAuditLog(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // Default deny-all fallback for all other paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

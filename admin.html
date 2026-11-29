@@ -1,0 +1,2622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administrator Console — CCL Connect</title>
+  <style id="auth-guard-style">body { visibility: hidden !important; }</style>
+  <script type="module">
+    import { CCL_AUTH } from './auth.js';
+    window.CCL_AUTH = CCL_AUTH;
+    CCL_AUTH.protectAdminRoute(async (session) => {
+      window.__cclAdminSession = session;
+      if (typeof window.loadUsersFromFirestore === 'function') {
+        await window.loadUsersFromFirestore();
+      }
+      if (typeof window.syncAdminProfileUI === 'function') {
+        window.syncAdminProfileUI(session);
+      }
+    });
+  </script>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="alumni.css">
+  <link rel="shortcut icon" href="ccl logo.ico.jpg" type="image/x-icon">
+  <style>
+    :root {
+      --admin-sidebar-w: 270px;
+      --admin-header-h: 70px;
+      --admin-bg: #F4F6F5;
+      --admin-card-bg: #FFFFFF;
+      --admin-border: #E2E8F0;
+      --admin-primary: #1B6E3A;
+      --admin-primary-dark: #0D4220;
+      --admin-primary-light: #E9F6EE;
+      --admin-gold: #C9A84C;
+      --admin-ink: #0F172A;
+      --admin-muted: #64748B;
+    }
+
+    * { box-sizing: border-box; }
+
+    body.admin-body {
+      background: var(--admin-bg);
+      color: var(--admin-ink);
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── ADMIN SIDEBAR ─── */
+    .admin-sidebar {
+      width: var(--admin-sidebar-w);
+      background: #FFFFFF;
+      border-right: 1px solid var(--admin-border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 100;
+      transition: transform 0.25s ease;
+    }
+
+    .admin-brand {
+      height: var(--admin-header-h);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--admin-border);
+      text-decoration: none;
+    }
+
+    .admin-brand img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+    }
+
+    .admin-brand-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--admin-primary-dark);
+      line-height: 1;
+    }
+
+    .admin-brand-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FDE68A;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: auto;
+    }
+
+    /* Admin Profile Card in Sidebar */
+    .admin-profile-snippet {
+      padding: 16px 20px;
+      background: linear-gradient(135deg, #0D4220 0%, #1B6E3A 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--admin-border);
+    }
+
+    .admin-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      flex-shrink: 0;
+    }
+
+    .admin-meta-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #FFFFFF;
+    }
+
+    .admin-meta-role {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.82);
+      margin-top: 2px;
+    }
+
+    .admin-nav {
+      flex: 1;
+      padding: 16px 14px;
+      overflow-y: auto;
+      list-style: none;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .admin-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10.5px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #475569;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .admin-nav-item:hover {
+      background: var(--admin-primary-light);
+      color: var(--admin-primary);
+    }
+
+    .admin-nav-item.active {
+      background: var(--admin-primary);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .admin-nav-item svg {
+      width: 18px;
+      height: 18px;
+      stroke-width: 1.8;
+      flex-shrink: 0;
+    }
+
+    .admin-badge-count {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #FEE2E2;
+      color: #DC2626;
+    }
+
+    .admin-nav-item.active .admin-badge-count {
+      background: #FFFFFF;
+      color: var(--admin-primary);
+    }
+
+    .admin-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #94A3B8;
+      padding: 14px 16px 4px;
+    }
+
+    .admin-sidebar-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--admin-border);
+      background: #FAFAFA;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* ─── MAIN CONTENT ─── */
+    .admin-main {
+      margin-left: var(--admin-sidebar-w);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .admin-topbar {
+      height: var(--admin-header-h);
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--admin-border);
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-portal-view {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1B6E3A;
+      background: #E9F6EE;
+      border: 1px solid #C4E6D2;
+      padding: 7px 14px;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn-portal-view:hover {
+      background: #1B6E3A;
+      color: #FFFFFF;
+    }
+
+    .btn-alumni-exit {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--admin-muted);
+      border: 1px solid var(--admin-border);
+      padding: 7px 14px;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn-alumni-exit:hover {
+      color: #1F2937;
+      border-color: #94A3B8;
+    }
+
+    .admin-content-body {
+      padding: 32px;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Tab Panes */
+    .admin-tab-pane {
+      display: none;
+    }
+
+    .admin-tab-pane.active {
+      display: block;
+      animation: fadeInTab 0.25s ease forwards;
+    }
+
+    @keyframes fadeInTab {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Executive Hero */
+    .admin-welcome-hero {
+      background: linear-gradient(135deg, #0D4220 0%, #15552D 50%, #1B6E3A 100%);
+      color: #FFFFFF;
+      border-radius: 16px;
+      padding: 30px 32px;
+      margin-bottom: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 24px rgba(13, 66, 32, 0.12);
+    }
+
+    .admin-welcome-hero h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(26px, 3.2vw, 36px);
+      margin: 0 0 8px;
+      font-weight: 700;
+    }
+
+    .admin-welcome-hero p {
+      font-size: 14.5px;
+      color: rgba(255, 255, 255, 0.88);
+      margin: 0;
+      max-width: 620px;
+      line-height: 1.55;
+    }
+
+    /* KPI Metrics */
+    .admin-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    .admin-metric-card {
+      background: #FFFFFF;
+      border: 1px solid var(--admin-border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .admin-metric-card:hover {
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+      border-color: #CBD5E1;
+    }
+
+    .admin-metric-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--admin-primary-dark);
+      line-height: 1;
+    }
+
+    .admin-metric-desc {
+      font-size: 12.5px;
+      color: var(--admin-muted);
+      font-weight: 500;
+    }
+
+    /* Card Panels */
+    .admin-panel {
+      background: #FFFFFF;
+      border: 1px solid var(--admin-border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .panel-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--admin-border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .panel-header-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--admin-ink);
+      margin: 0;
+    }
+
+    /* Applicant Cards */
+    .applicant-card {
+      background: #FFFFFF;
+      border: 1px solid var(--admin-border);
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 16px;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .applicant-card:hover {
+      border-color: #94A3B8;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+    }
+
+    .applicant-card.approved {
+      border-color: #10B981;
+      background: #F0FDF4;
+    }
+
+    .applicant-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .applicant-profile-meta {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .applicant-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--admin-primary);
+      flex-shrink: 0;
+    }
+
+    .applicant-avatar-initials {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--admin-primary);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .applicant-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--admin-ink);
+      margin: 0 0 2px;
+    }
+
+    .applicant-headline {
+      font-size: 13px;
+      color: var(--admin-muted);
+      margin: 0 0 4px;
+    }
+
+    .applicant-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag-track {
+      background: #E9F6EE;
+      color: #1B6E3A;
+      border: 1px solid #C4E6D2;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .tag-category {
+      background: #F1F5F9;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .applicant-status-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .applicant-status-badge.pending {
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FDE68A;
+    }
+
+    .applicant-status-badge.authorized {
+      background: #D1FAE5;
+      color: #065F46;
+      border: 1px solid #A7F3D0;
+    }
+
+    .applicant-details-box {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #334155;
+    }
+
+    .applicant-actions-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid #F1F5F9;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-authorize {
+      background: #1B6E3A;
+      color: #FFFFFF;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-authorize:hover {
+      background: #0D4220;
+    }
+
+    .btn-reject {
+      background: #FFFFFF;
+      color: #DC2626;
+      border: 1px solid #FECACA;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-reject:hover {
+      background: #FEF2F2;
+      border-color: #DC2626;
+    }
+
+    .btn-action-outline {
+      background: #FFFFFF;
+      color: #475569;
+      border: 1px solid var(--admin-border);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-action-outline:hover {
+      background: #F8FAFC;
+      border-color: #94A3B8;
+      color: #0F172A;
+    }
+
+    /* Table styles */
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    .admin-table th {
+      text-align: left;
+      padding: 12px 14px;
+      background: #F8FAFC;
+      border-bottom: 1px solid var(--admin-border);
+      font-weight: 600;
+      color: #475569;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .admin-table td {
+      padding: 14px;
+      border-bottom: 1px solid #F1F5F9;
+      vertical-align: middle;
+      color: #334155;
+    }
+
+    .admin-table tr:hover td {
+      background: #FAFAFA;
+    }
+
+    /* Floating Toast */
+    .admin-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0D4220;
+      color: #FFFFFF;
+      padding: 14px 22px;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      font-size: 14px;
+      font-weight: 600;
+      display: none;
+      z-index: 9999;
+      align-items: center;
+      gap: 10px;
+      animation: slideUp 0.3s ease forwards;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .admin-sidebar {
+        transform: translateX(-100%);
+      }
+      .admin-sidebar.open {
+        transform: translateX(0);
+      }
+      .admin-main {
+        margin-left: 0;
+      }
+      .admin-metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .admin-metrics-grid {
+        grid-template-columns: 1fr;
+      }
+      .admin-content-body {
+        padding: 20px 16px;
+      }
+      .admin-topbar {
+        padding: 0 16px;
+      }
+    }
+  </style>
+</head>
+<body class="admin-body">
+
+  <!-- ─── ADMIN SIDEBAR ─── -->
+  <aside class="admin-sidebar" id="adminSidebar">
+    <a href="admin.html" class="admin-brand">
+      <img src="ccl_logo-removebg-preview.png" alt="CCL Logo">
+      <div class="admin-brand-text">CCL Connect</div>
+      <span class="admin-brand-badge">Admin</span>
+    </a>
+
+    <!-- Administrator Profile Snippet -->
+    <div class="admin-profile-snippet" onclick="switchAdminTab('settings')" style="cursor:pointer;" title="Click to edit Administrator Profile & Security">
+      <img src="IMG_0569 - salawu Eniola.jpeg" alt="Administrator" class="admin-avatar" id="adminSidebarAvatar" onerror="this.onerror=null; this.src='IMG_0569 - salawu Eniola.jpeg';">
+      <div>
+        <div class="admin-meta-name" id="adminProfileName">Administrator</div>
+        <div class="admin-meta-role" id="adminProfileRole">Platform Administrator</div>
+      </div>
+    </div>
+
+    <ul class="admin-nav">
+      <li class="admin-section-label">Verification & Members</li>
+      <li>
+        <a class="admin-nav-item active" data-tab="queue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          <span>Authorization Queue</span>
+          <span class="admin-badge-count" id="badgePendingQueue">3</span>
+        </a>
+      </li>
+      <li>
+        <a class="admin-nav-item" data-tab="members">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Authorized Directory</span>
+        </a>
+      </li>
+
+      <li class="admin-section-label">Network Governance</li>
+      <li>
+        <a class="admin-nav-item" data-tab="announcements">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Announcements</span>
+        </a>
+      </li>
+      <li>
+        <a class="admin-nav-item" data-tab="opportunities">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span>Opportunities Board</span>
+        </a>
+      </li>
+      <li>
+        <a class="admin-nav-item" data-tab="audit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Audit & Security Logs</span>
+        </a>
+      </li>
+
+      <li class="admin-section-label">Administration & Settings</li>
+      <li>
+        <a class="admin-nav-item" data-tab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Admin Profile & Settings</span>
+        </a>
+      </li>
+
+      <li class="admin-section-label">Navigation</li>
+      <li>
+        <a href="alumni.html" class="admin-nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Exit to Alumni Overview</span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="admin-sidebar-footer">
+      <div style="font-size:12px;color:var(--admin-muted);">Authenticated as <strong id="adminAuthenticatedName">Administrator</strong></div>
+      <a href="login.html?role=admin" id="adminLogoutBtn" style="font-size:12.5px;color:#DC2626;text-decoration:none;font-weight:600;">Sign Out of Console</a>
+    </div>
+  </aside>
+
+  <!-- ─── MAIN CONTENT ─── -->
+  <main class="admin-main">
+
+    <!-- Topbar -->
+    <header class="admin-topbar">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <button id="menuToggle" style="display:none;background:none;border:none;padding:6px;cursor:pointer;" aria-label="Toggle menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#10B981;"></span>
+          <span style="font-size:13px;font-weight:700;color:var(--admin-primary);letter-spacing:0.3px;">ADMINISTRATOR CONTROL CENTER</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn-action-outline" style="font-size:12.5px;padding:6px 14px;" onclick="switchAdminTab('settings')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Admin Settings
+        </button>
+        <a href="alumni.html" class="btn-alumni-exit">
+          <span>Exit</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Body Container -->
+    <div class="admin-content-body">
+
+      <!-- Executive Welcome Banner -->
+      <div class="admin-welcome-hero">
+        <div>
+          <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.15);padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;margin-bottom:10px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Platform Governance & Authorization Active</span>
+          </div>
+          <h1 id="adminWelcomeTitle">Welcome, Administrator Salawu Eniola</h1>
+          <p>
+            You are managing the verified network for the Consulting Club of Lagos. Review consultant registration requests, authorize membership credentials, manage official announcements, and uphold platform authenticity.
+          </p>
+        </div>
+        <div>
+          <button class="hero-quick-btn" style="background:#FFFFFF;color:#0D4220;border:none;padding:10px 18px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;" onclick="switchAdminTab('queue')">
+            Review Pending Queue (<span id="btnHeroCount">3</span>) →
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Metrics -->
+      <div class="admin-metrics-grid">
+        <div class="admin-metric-card">
+          <div class="admin-metric-num" id="kpiPendingCount" style="color:#D97706;">3</div>
+          <div class="admin-metric-desc">Pending Consultant Authorizations</div>
+        </div>
+        <div class="admin-metric-card">
+          <div class="admin-metric-num" id="kpiAuthorizedCount" style="color:var(--admin-primary);">1</div>
+          <div class="admin-metric-desc">Authorized Active Members</div>
+        </div>
+        <div class="admin-metric-card">
+          <div class="admin-metric-num">9</div>
+          <div class="admin-metric-desc">Governed Tracks (AI/ML, FST, SAMA, etc.)</div>
+        </div>
+        <div class="admin-metric-card">
+          <div class="admin-metric-num" style="color:#059669;font-size:26px;">100%</div>
+          <div class="admin-metric-desc">Integrity Verified (0 Fake Profiles)</div>
+        </div>
+      </div>
+
+      <!-- ─── TAB 1: AUTHORIZATION QUEUE ─── -->
+            <!-- ─── REAL-TIME APPLICATION NOTIFICATION BANNER ─── -->
+      <div id="newApplicantNotificationBanner" style="display:none;background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:12px;padding:16px 20px;margin-bottom:24px;box-shadow:0 4px 14px rgba(245,158,11,0.12);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:14px;">
+            <div style="width:40px;height:40px;border-radius:50%;background:#FEF3C7;color:#D97706;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </div>
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <strong style="color:#92400E;font-size:15px;" id="alertBannerTitle">New Registration Request Received</strong>
+                <span style="background:#FDE68A;color:#78350F;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">Awaiting Review</span>
+              </div>
+              <div style="color:#78350F;font-size:13px;margin-top:2px;" id="alertBannerText">
+                An applicant has submitted credentials for verification against CCL records.
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button class="btn-authorize" style="padding:7px 16px;font-size:12.5px;" onclick="switchAdminTab('queue')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px;vertical-align:-1px;"><polyline points="20 6 9 17 4 12"/></svg>
+              Review in Queue
+            </button>
+            <button class="btn-action-outline" style="padding:7px 12px;font-size:12.5px;color:#92400E;border-color:#FCD34D;background:#FFFFFF;" onclick="dismissAlertBanner()">Dismiss</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="admin-tab-pane active" id="tab-queue">
+        <div class="admin-panel">
+          <div class="panel-header-row">
+            <div>
+              <h2 class="panel-header-title">Consultant Authorization & Verification Queue</h2>
+              <div style="font-size:13px;color:var(--admin-muted);margin-top:2px;">
+                Review incoming consultant profile submissions. Authorized members are instantly granted verified access and published to the directory.
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-action-outline" onclick="authorizeAllPending()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px;vertical-align:-1px;"><polyline points="20 6 9 17 4 12"/></svg>Authorize All Verified</button>
+            </div>
+          </div>
+
+          <!-- Queue Container -->
+          <div id="applicantQueueList">
+            <!-- Rendered dynamically by JavaScript -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── TAB 2: AUTHORIZED MEMBERS DIRECTORY ─── -->
+      <section class="admin-tab-pane" id="tab-members">
+        <div class="admin-panel">
+          <div class="panel-header-row">
+            <div>
+              <h2 class="panel-header-title">Authorized Members Directory</h2>
+              <div style="font-size:13px;color:var(--admin-muted);margin-top:2px;">
+                All verified members currently published on CCL Connect. Manage status, reassign tracks, or revoke credentials.
+              </div>
+            </div>
+            <div>
+              <button class="btn-authorize" onclick="openAddMemberModal()">+ Add Verified Member</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;margin-bottom:20px;">
+            <input type="text" id="memberSearchInput" class="modal-form-input" style="flex:1;" placeholder="Search authorized members by name, track, institution..." oninput="filterAuthorizedTable()">
+            <select id="memberTrackFilter" class="modal-form-select" style="max-width:220px;" onchange="filterAuthorizedTable()">
+              <option value="all">All Tracks</option>
+              <option value="AI/ML">AI/ML Track</option>
+              <option value="SAMA">SAMA Track</option>
+              <option value="PISI">PISI Track</option>
+              <option value="ESG">ESG Track</option>
+              <option value="POE">POE Track</option>
+              <option value="FST">FST Track</option>
+              <option value="CMD">CMD Track</option>
+              <option value="CRO">CRO Track</option>
+              <option value="TAM">TAM Track</option>
+            </select>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Classification</th>
+                  <th>Track</th>
+                  <th>Institution / Role</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="authorizedMembersTableBody">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── TAB 3: ANNOUNCEMENTS ─── -->
+      <section class="admin-tab-pane" id="tab-announcements">
+        <div class="admin-panel">
+          <div class="panel-header-row">
+            <div>
+              <h2 class="panel-header-title">Executive Announcements Publisher</h2>
+              <div style="font-size:13px;color:var(--admin-muted);margin-top:2px;">
+                Broadcast official updates to the entire consultant network. Published updates appear on member dashboards.
+              </div>
+            </div>
+          </div>
+
+          <!-- Create Announcement Form -->
+          <form id="announcementForm" onsubmit="handlePublishAnnouncement(event)" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:20px;margin-bottom:24px;">
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px;">
+              <div class="modal-form-group">
+                <label>Announcement Headline *</label>
+                <input type="text" id="annTitle" class="modal-form-input" placeholder="e.g. Fall Cycle Case Challenge Presentation Submissions" required>
+              </div>
+              <div class="modal-form-group">
+                <label for="annCategory">Announcement Category * <span style="font-size:11.5px;color:var(--admin-muted);font-weight:normal;">(Choose suggestion or type any custom category)</span></label>
+                <input list="annCategoryPresets" id="annCategory" class="modal-form-input" placeholder="Select or type custom category (e.g. Case Challenge, Workshop)..." required>
+                <datalist id="annCategoryPresets">
+                  <option value="General Announcement">
+                  <option value="Executive Notice">
+                  <option value="Case Challenge">
+                  <option value="Mentorship Initiative">
+                  <option value="Track Curriculum">
+                  <option value="Platform Policy">
+                  <option value="Recruitment & Admissions">
+                  <option value="Alumni Spotlight">
+                  <option value="Workshop & Training">
+                  <option value="Firm Visit / Career Event">
+                  <option value="Urgent Notice">
+                </datalist>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                  <span style="font-size:11px;color:var(--admin-muted);line-height:22px;">Quick tags:</span>
+                  <button type="button" class="btn-action-outline" style="padding:2px 8px;font-size:10.5px;border-radius:4px;" onclick="setAnnCategory('Executive Notice')">Executive</button>
+                  <button type="button" class="btn-action-outline" style="padding:2px 8px;font-size:10.5px;border-radius:4px;" onclick="setAnnCategory('Case Challenge')">Case Challenge</button>
+                  <button type="button" class="btn-action-outline" style="padding:2px 8px;font-size:10.5px;border-radius:4px;" onclick="setAnnCategory('Mentorship Initiative')">Mentorship</button>
+                  <button type="button" class="btn-action-outline" style="padding:2px 8px;font-size:10.5px;border-radius:4px;" onclick="setAnnCategory('Platform Policy')">Policy</button>
+                  <button type="button" class="btn-action-outline" style="padding:2px 8px;font-size:10.5px;border-radius:4px;" onclick="setAnnCategory('Urgent Notice')">Urgent</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="modal-form-group">
+              <label>Announcement Message *</label>
+              <textarea id="annBody" class="modal-form-input" style="height:100px;line-height:1.5;" placeholder="Write official announcement details..." required></textarea>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn-authorize" style="padding:9px 20px;font-size:13px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px;vertical-align:-2px;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>Broadcast Announcement
+              </button>
+            </div>
+          </form>
+
+          <!-- Announcements List -->
+          <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;margin:0 0 14px;color:var(--admin-ink);">Live Announcements</h3>
+          <div id="liveAnnouncementsList" style="display:flex;flex-direction:column;gap:12px;">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── TAB 4: OPPORTUNITIES MODERATION ─── -->
+      <section class="admin-tab-pane" id="tab-opportunities">
+        <div class="admin-panel">
+          <div class="panel-header-row">
+            <div>
+              <h2 class="panel-header-title">Opportunities & Referral Tracks Moderation</h2>
+              <div style="font-size:13px;color:var(--admin-muted);margin-top:2px;">
+                Manage verified career roles, fast-track referrals, and client casework challenges.
+              </div>
+            </div>
+            <div>
+              <button class="btn-authorize" onclick="openAddOppModal()">+ Post Verified Opportunity</button>
+            </div>
+          </div>
+
+          <div id="opportunitiesAdminList" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:16px;">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── TAB 5: AUDIT & SECURITY LOGS ─── -->
+      <section class="admin-tab-pane" id="tab-audit">
+        <div class="admin-panel">
+          <div class="panel-header-row">
+            <div>
+              <h2 class="panel-header-title">Platform Audit & Security Event Stream</h2>
+              <div style="font-size:13px;color:var(--admin-muted);margin-top:2px;">
+                Immutable administrative record of authorizations, status changes, and platform compliance.
+              </div>
+            </div>
+            <div>
+              <button class="btn-action-outline" onclick="clearAuditLog()">Clear Display Log</button>
+            </div>
+          </div>
+
+          <div id="auditLogContainer" style="display:flex;flex-direction:column;gap:10px;">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── TAB 6: ADMIN PROFILE & SECURITY GOVERNANCE ─── -->
+      <section class="admin-tab-pane" id="tab-settings">
+        <div class="admin-panel" style="margin-bottom:24px;">
+          <div class="panel-header-row">
+            <div>
+              <h2 class="panel-header-title">Administrator Profile & Security Governance</h2>
+              <div style="font-size:13px;color:var(--admin-muted);margin-top:2px;">
+                Manage your administrative identity, profile photo, credentials, and member security.
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(340px, 1fr));gap:24px;margin-top:16px;">
+            
+            <!-- Card 1: Admin Profile Details -->
+            <div style="background:#FFFFFF;border:1px solid var(--admin-border);border-radius:12px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,0.03);">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
+                <div style="width:36px;height:36px;border-radius:8px;background:#E9F6EE;color:var(--admin-primary);display:inline-flex;align-items:center;justify-content:center;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+                <div>
+                  <h3 style="margin:0;font-size:16px;font-weight:700;color:var(--admin-ink);">Administrator Profile</h3>
+                  <p style="margin:0;font-size:12px;color:var(--admin-muted);">Visible identity across platform governance</p>
+                </div>
+              </div>
+
+              <form id="adminProfileForm" onsubmit="handleSaveAdminProfile(event)">
+                <!-- Photo Upload & Preview -->
+                <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px;background:#F8FAFC;padding:12px 14px;border-radius:10px;border:1px solid #E2E8F0;">
+                  <img id="adminProfilePreview" src="IMG_0569 - salawu Eniola.jpeg" alt="Admin Preview" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2.5px solid var(--admin-primary);" onerror="this.onerror=null; this.src='IMG_0569 - salawu Eniola.jpeg';">
+                  <div style="flex:1;">
+                    <label style="font-size:12.5px;font-weight:600;display:block;margin-bottom:6px;">Profile Photo</label>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <label class="btn-action-outline" style="cursor:pointer;padding:5px 10px;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:4px;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        Upload Photo
+                        <input type="file" id="adminPhotoFile" accept="image/*" style="display:none;" onchange="handleAdminPhotoUpload(event)">
+                      </label>
+                      <button type="button" class="btn-action-outline" style="padding:5px 10px;font-size:11.5px;" onclick="promptAdminPhotoUrl()">Image URL</button>
+                      <button type="button" class="btn-action-outline" style="padding:5px 10px;font-size:11.5px;" onclick="toggleClubPhotoPicker()">Club Photos</button>
+                    </div>
+                    <input type="hidden" id="adminAvatarHidden" value="">
+                  </div>
+                </div>
+
+                <!-- Club Photos Quick-Picker Grid (collapsible) -->
+                <div id="clubPhotoPickerContainer" style="display:none;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:10px;padding:12px;margin-bottom:16px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <span style="font-size:12px;font-weight:700;color:var(--admin-ink);">Select from Club Leadership & Member Photos:</span>
+                    <button type="button" style="background:none;border:none;font-size:16px;line-height:1;cursor:pointer;color:var(--admin-muted);" onclick="toggleClubPhotoPicker()">&times;</button>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;max-height:160px;overflow-y:auto;" id="clubPhotoOptions">
+                    <!-- Populated dynamically -->
+                  </div>
+                </div>
+
+                <div class="modal-form-group">
+                  <label for="adminEditName">Full Name *</label>
+                  <input type="text" id="adminEditName" class="modal-form-input" required placeholder="e.g. Salawu Eniola">
+                </div>
+
+                <div class="modal-form-group">
+                  <label for="adminEditHeadline">Title / Leadership Role *</label>
+                  <input type="text" id="adminEditHeadline" class="modal-form-input" required placeholder="e.g. Founder & Administrator">
+                </div>
+
+                <div class="modal-form-group">
+                  <label for="adminEditEmail">Administrator Email</label>
+                  <input type="email" id="adminEditEmail" class="modal-form-input" readonly style="background:#F8FAFC;color:var(--admin-muted);cursor:not-allowed;" title="Email tied to verified Firebase Auth account">
+                  <span style="font-size:11px;color:var(--admin-muted);display:block;margin-top:3px;">Account email is managed by Firebase Authentication.</span>
+                </div>
+
+                <div class="modal-form-group">
+                  <label for="adminEditBio">Bio / Governance Notes</label>
+                  <textarea id="adminEditBio" class="modal-form-input" style="height:70px;resize:vertical;" placeholder="Platform administrator bio & responsibility summary..."></textarea>
+                </div>
+
+                <button type="submit" id="saveAdminProfileBtn" class="btn-authorize" style="width:100%;margin-top:8px;">Save Profile Changes</button>
+              </form>
+            </div>
+
+            <!-- Card 2: Password & Credentials Management -->
+            <div style="display:flex;flex-direction:column;gap:20px;">
+              
+              <!-- Change My Password -->
+              <div style="background:#FFFFFF;border:1px solid var(--admin-border);border-radius:12px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,0.03);">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                  <div style="width:36px;height:36px;border-radius:8px;background:#FEF3C7;color:#92400E;display:inline-flex;align-items:center;justify-content:center;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  </div>
+                  <div>
+                    <h3 style="margin:0;font-size:16px;font-weight:700;color:var(--admin-ink);">Change My Password</h3>
+                    <p style="margin:0;font-size:12px;color:var(--admin-muted);">Update your personal login password</p>
+                  </div>
+                </div>
+
+                <form id="adminPasswordForm" onsubmit="handleChangeAdminPassword(event)">
+                  <div class="modal-form-group" id="currentPasswordGroup" style="display:none;">
+                    <label for="adminCurrentPassword">Current Password (Security Re-Auth) *</label>
+                    <input type="password" id="adminCurrentPassword" class="modal-form-input" placeholder="Enter current password">
+                  </div>
+
+                  <div class="modal-form-group">
+                    <label for="adminNewPassword">New Password *</label>
+                    <input type="password" id="adminNewPassword" class="modal-form-input" required minlength="8" placeholder="Min 8 chars, uppercase, lowercase & number">
+                  </div>
+
+                  <div class="modal-form-group">
+                    <label for="adminConfirmPassword">Confirm New Password *</label>
+                    <input type="password" id="adminConfirmPassword" class="modal-form-input" required minlength="8" placeholder="Re-enter new password">
+                  </div>
+
+                  <button type="submit" id="adminUpdatePasswordBtn" class="btn-authorize" style="background:#0F172A;border-color:#0F172A;width:100%;margin-top:8px;">Update Password</button>
+                </form>
+              </div>
+
+              <!-- Staff Credential Governance / Revocation -->
+              <div style="background:#FFFFFF;border:1px solid var(--admin-border);border-radius:12px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,0.03);">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+                  <div style="width:36px;height:36px;border-radius:8px;background:#FEE2E2;color:#991B1B;display:inline-flex;align-items:center;justify-content:center;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  </div>
+                  <div>
+                    <h3 style="margin:0;font-size:16px;font-weight:700;color:var(--admin-ink);">Staff Access & Password Governance</h3>
+                    <p style="margin:0;font-size:12px;color:var(--admin-muted);">Revoke privileges or force password reset</p>
+                  </div>
+                </div>
+
+                <p style="font-size:12.5px;color:#475569;line-height:1.55;margin:0 0 14px;">
+                  <strong>Departing Staff / Admin:</strong> If someone who had admin access leaves the club, you can immediately strip their administrative rights in the <a href="#" onclick="switchAdminTab('members');return false;" style="color:var(--admin-primary);font-weight:600;text-decoration:underline;">Authorized Directory</a> by clicking <strong>"Remove Admin"</strong> or <strong>"Revoke"</strong>. You can also dispatch an immediate password reset to any account below:
+                </p>
+
+                <div style="display:flex;gap:8px;">
+                  <input type="email" id="dispatchResetEmailInput" class="modal-form-input" placeholder="staff@ccl.org" style="flex:1;margin:0;">
+                  <button type="button" class="btn-action-outline" style="white-space:nowrap;padding:0 14px;border-color:#DC2626;color:#DC2626;font-weight:600;" onclick="handleDispatchPasswordReset()">Send Reset</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ─── FLOATING TOAST ─── -->
+  <div class="admin-toast" id="adminToast">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+    <span id="adminToastMsg">Action completed successfully!</span>
+  </div>
+
+  <!-- ─── MODAL 1: ADD VERIFIED MEMBER DIRECTLY ─── -->
+  <div class="modal-overlay" id="addMemberModal">
+    <div class="modal-content" style="max-width:580px;">
+      <button type="button" class="modal-close-btn" onclick="closeAdminModals()">&times;</button>
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:26px;margin:0 0 6px;color:var(--admin-ink);">Add Verified Member</h2>
+      <p class="modal-desc" style="margin-bottom:18px;">Directly register and authorize a consultant or alumnus into the network.</p>
+
+      <form id="addMemberForm" onsubmit="handleDirectMemberAdd(event)">
+        <div class="profile-modal-grid">
+          <div class="modal-form-group">
+            <label>Full Name *</label>
+            <input type="text" id="newMemberName" class="modal-form-input" placeholder="e.g. Omotolani Olufowobi" required>
+          </div>
+          <div class="modal-form-group">
+            <label>Email Address *</label>
+            <input type="email" id="newMemberEmail" class="modal-form-input" placeholder="e.g. member@ccl.org" required>
+          </div>
+        </div>
+
+        <div class="profile-modal-grid">
+          <div class="modal-form-group">
+            <label>Classification *</label>
+            <select id="newMemberCategory" class="modal-form-select">
+              <option value="Current Consultant">Current Consultant</option>
+              <option value="Alumni / Former Consultant">Alumni / Former Consultant</option>
+              <option value="Cohort Fellow">Cohort Fellow</option>
+            </select>
+          </div>
+          <div class="modal-form-group">
+            <label>CCL Track *</label>
+            <select id="newMemberTrack" class="modal-form-select">
+              <option value="AI/ML (Artificial Intelligence & Machine Learning)">AI/ML (Artificial Intelligence & Machine Learning)</option>
+              <option value="SAMA (Sales & Marketing)">SAMA (Sales & Marketing)</option>
+              <option value="PISI (Public Innovation & Social Impact)">PISI (Public Innovation & Social Impact)</option>
+              <option value="ESG (Enterprise Strategy & Growth)">ESG (Enterprise Strategy & Growth)</option>
+              <option value="POE (People, Operations & Excellence)">POE (People, Operations & Excellence)</option>
+              <option value="FST (Financial Services & Transactions)">FST (Financial Services & Transactions)</option>
+              <option value="CMD (Content, Media & Design Lab)">CMD (Content, Media & Design Lab)</option>
+              <option value="CRO (Corporate Relations & Outreach)">CRO (Corporate Relations & Outreach)</option>
+              <option value="TAM (Talent Acquisition Manager)">TAM (Talent Acquisition Manager)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="profile-modal-grid">
+          <div class="modal-form-group">
+            <label>Institution *</label>
+            <input type="text" id="newMemberSchool" class="modal-form-input" placeholder="e.g. University of Lagos" required>
+          </div>
+          <div class="modal-form-group">
+            <label>Cohort / Graduating Class *</label>
+            <input type="text" id="newMemberCohort" class="modal-form-input" placeholder="e.g. Class of 2026" required>
+          </div>
+        </div>
+
+        <div class="modal-form-group">
+          <label>Leadership Role (Optional)</label>
+          <input type="text" id="newMemberRole" class="modal-form-input" placeholder="e.g. Case Team Lead / Research Lead">
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+          <button type="button" class="btn btn-outline" onclick="closeAdminModals()">Cancel</button>
+          <button type="submit" class="btn-authorize">Authorize & Publish Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+    <!-- ─── MODAL 0: VIEW DOSSIER ─── -->
+  <div class="modal-overlay" id="dossierModal">
+    <div class="modal-content" style="max-width:580px;">
+      <button type="button" class="modal-close-btn" onclick="closeAdminModals()">&times;</button>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <div id="dossierAvatar" style="width:52px;height:52px;border-radius:50%;background:#EBF7EE;color:#1B6E3A;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;border:2px solid #1B6E3A;flex-shrink:0;"></div>
+        <div>
+          <h2 id="dossierName" style="margin:0;font-size:22px;font-family:'Cormorant Garamond',serif;color:var(--admin-ink);">Member Dossier</h2>
+          <div id="dossierEmail" style="font-size:13px;color:var(--admin-muted);">email@ccl.org</div>
+        </div>
+      </div>
+      
+      <div id="dossierBody" style="display:flex;flex-direction:column;gap:12px;font-size:13.5px;">
+        <!-- Filled dynamically -->
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:24px;" id="dossierActions">
+        <button type="button" class="btn-action-outline" onclick="closeAdminModals()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── MODAL 2: ADD / EDIT OPPORTUNITY ─── -->
+  <div class="modal-overlay" id="addOppModal">
+    <div class="modal-content" style="max-width:580px;">
+      <button type="button" class="modal-close-btn" onclick="closeAdminModals()">&times;</button>
+      <h2 id="oppModalHeading" style="font-family:'Cormorant Garamond',serif;font-size:26px;margin:0 0 6px;color:var(--admin-ink);">Post Verified Opportunity</h2>
+      <p id="oppModalSub" class="modal-desc" style="margin-bottom:18px;">Publish an exclusive role or referral opportunity to the consultant board.</p>
+
+      <form id="addOppForm" onsubmit="handlePostOpp(event)">
+        <input type="hidden" id="oppEditId">
+        <div class="modal-form-group">
+          <label>Opportunity Title *</label>
+          <input type="text" id="newOppTitle" class="modal-form-input" placeholder="e.g. Management Consulting Summer Associate" required>
+        </div>
+
+        <div class="profile-modal-grid">
+          <div class="modal-form-group">
+            <label>Organization / Firm *</label>
+            <input type="text" id="newOppOrg" class="modal-form-input" placeholder="e.g. McKinsey & Company" required>
+          </div>
+          <div class="modal-form-group">
+            <label>Track / Category *</label>
+            <select id="newOppCategory" class="modal-form-select">
+              <option value="Strategy">Strategy</option>
+              <option value="Deals Advisory">Deals Advisory</option>
+              <option value="VC & Growth">VC & Growth</option>
+              <option value="Tech & Analytics">Tech & Analytics</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="profile-modal-grid">
+          <div class="modal-form-group">
+            <label>Location</label>
+            <input type="text" id="newOppLocation" class="modal-form-input" placeholder="e.g. Lagos Office / Hybrid">
+          </div>
+          <div class="modal-form-group">
+            <label>Application Deadline *</label>
+            <input type="text" id="newOppDeadline" class="modal-form-input" placeholder="e.g. Dec 20" required>
+          </div>
+        </div>
+
+        <div class="modal-form-group">
+          <label>Description & Requirements *</label>
+          <textarea id="newOppDesc" class="modal-form-input" style="height:90px;line-height:1.5;" placeholder="Describe eligibility and referral details..." required></textarea>
+        </div>
+
+        <div class="modal-form-group">
+          <label>Job / Application URL (Link)</label>
+          <input type="url" id="newOppLink" class="modal-form-input" placeholder="e.g. https://volarisgroup.com/careers/role-123 or https://linkedin.com/jobs/..." style="font-family:monospace;font-size:13px;">
+          <div style="font-size:11.5px;color:var(--admin-muted);margin-top:3px;">
+            Optional link to external career portal or job description. Displayed as a clickable link for consultants.
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+          <button type="button" class="btn btn-outline" onclick="closeAdminModals()">Cancel</button>
+          <button type="submit" id="oppSubmitBtn" class="btn-authorize">Publish Opportunity</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ════════════════════════════════════════════════════════════════════
+    // CCL CONNECT — ADMINISTRATOR CONSOLE CONTROLLER (Cloud Firestore Backed)
+    // ════════════════════════════════════════════════════════════════════
+
+    window.__firestoreUsers = [];
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getApplicants() {
+      return window.__firestoreUsers || [];
+    }
+
+    async function loadUsersFromFirestore() {
+      if (!window.CCL_AUTH || typeof window.CCL_AUTH.fetchAllUsers !== 'function') return;
+      try {
+        window.__firestoreUsers = await window.CCL_AUTH.fetchAllUsers();
+        renderQueue();
+        renderAuthorizedTable();
+        updateKpis();
+        checkPendingAlertBanner();
+      } catch (err) {
+        console.error('Failed to load users from Firestore:', err);
+        showAdminToast('Error loading member registry from Firestore.');
+      }
+    }
+    window.loadUsersFromFirestore = loadUsersFromFirestore;
+
+    // Tab Switching
+    function switchAdminTab(tabId) {
+      document.querySelectorAll('.admin-tab-pane').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.admin-nav-item').forEach(el => el.classList.remove('active'));
+
+      const targetPane = document.getElementById('tab-' + tabId);
+      if (targetPane) targetPane.classList.add('active');
+
+      const targetNav = document.querySelector(`.admin-nav-item[data-tab="${tabId}"]`);
+      if (targetNav) targetNav.classList.add('active');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('.admin-nav-item[data-tab]').forEach(item => {
+      item.addEventListener('click', function(e) {
+        e.preventDefault();
+        const tab = this.dataset.tab;
+        switchAdminTab(tab);
+      });
+    });
+
+    // Toast
+    function showAdminToast(msg) {
+      const toast = document.getElementById('adminToast');
+      const text = document.getElementById('adminToastMsg');
+      if (!toast || !text) return;
+      text.textContent = msg;
+      toast.style.display = 'flex';
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3500);
+    }
+
+    // Render Queue
+    function renderQueue() {
+      const container = document.getElementById('applicantQueueList');
+      if (!container) return;
+      const list = getApplicants();
+      const pending = list.filter(a => a.status === 'pending');
+
+      if (pending.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center;padding:48px 24px;border:1.5px dashed #CBD5E1;border-radius:12px;background:#F8FAFC;">
+            <div style="width:48px;height:48px;border-radius:50%;background:#D1FAE5;color:#059669;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;margin:0 0 6px;">All Applications Reviewed!</h3>
+            <p style="font-size:13.5px;color:var(--admin-muted);margin:0;">There are currently no member applications awaiting verification.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = pending.map(app => {
+        const initials = (app.name || 'M').split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase();
+        return `
+        <div class="applicant-card" id="card-${escapeHtml(app.id)}">
+          <div class="applicant-top-row">
+            <div class="applicant-profile-meta">
+              <div class="applicant-avatar-initials">${escapeHtml(initials)}</div>
+              <div>
+                <h3 class="applicant-name">${escapeHtml(app.name)}</h3>
+                <div class="applicant-headline">${escapeHtml(app.headline || app.jobRole || 'CCL Applicant')} · <span style="color:var(--admin-muted);">${escapeHtml(app.email)}</span></div>
+                <div class="applicant-tags">
+                  <span class="tag-track">${escapeHtml(app.track || 'Alumni Network')}</span>
+                  <span class="tag-category">${escapeHtml(app.category || 'Member')}</span>
+                  <span class="tag-category">${escapeHtml(app.cohort || 'N/A')}</span>
+                  ${app.jobRole ? `<span class="tag-track" style="background:#FEF3C7;color:#92400E;border-color:#FDE68A;">${escapeHtml(app.jobRole)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <span class="applicant-status-badge pending">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;vertical-align:-1px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Pending Verification
+            </span>
+          </div>
+
+          <div class="applicant-details-box">
+            <strong>Organization & Cohort:</strong> ${escapeHtml(app.institution || 'CCL')} · ${escapeHtml(app.cohort || 'N/A')} ${app.gradYear ? `(Grad: ${escapeHtml(app.gradYear)})` : ''}<br>
+            <strong>Notes:</strong> ${escapeHtml(app.bio || 'Submitted for verification.')}
+          </div>
+
+          <div class="applicant-actions-row">
+            <div style="font-size:12.5px;color:var(--admin-muted);">
+              Awaiting administrator authorization
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-action-outline" style="padding:6px 12px;font-size:12px;" onclick="viewApplicantDetails('${escapeHtml(app.id)}')">View Dossier</button>
+              <button class="btn-reject" onclick="rejectApplicant('${escapeHtml(app.id)}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;vertical-align:-1px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Reject</button>
+              <button class="btn-authorize" onclick="authorizeApplicant('${escapeHtml(app.id)}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px;vertical-align:-1px;"><polyline points="20 6 9 17 4 12"/></svg>Authorize Member</button>
+            </div>
+          </div>
+        </div>
+      `;
+      }).join('');
+    }
+
+    // Authorize Applicant Action (Firestore)
+    async function authorizeApplicant(id) {
+      const target = getApplicants().find(a => a.id === id);
+      if (!target) return;
+      try {
+        await window.CCL_AUTH.updateUserGovernance(
+          id,
+          { status: 'authorized' },
+          `Authorized member ${target.name} (${target.email})`
+        );
+        logAuditEvent(`Authorized member ${target.name}`);
+        showAdminToast(`${target.name} authorized! They can now log in to CCL Connect.`);
+        await loadUsersFromFirestore();
+      } catch (err) {
+        console.error('Authorize error:', err);
+        showAdminToast('Failed to authorize member. Check console for details.');
+      }
+    }
+
+    async function authorizeAllPending() {
+      const pending = getApplicants().filter(a => a.status === 'pending');
+      if (pending.length === 0) {
+        alert('No pending applications in queue.');
+        return;
+      }
+      let count = 0;
+      for (const app of pending) {
+        try {
+          await window.CCL_AUTH.updateUserGovernance(
+            app.id,
+            { status: 'authorized' },
+            `Bulk authorized member ${app.name} (${app.email})`
+          );
+          count++;
+        } catch (err) {
+          console.error('Bulk authorize error for', app.id, err);
+        }
+      }
+      if (count > 0) {
+        logAuditEvent(`Bulk authorized ${count} members`);
+        showAdminToast(`Successfully authorized ${count} members!`);
+        await loadUsersFromFirestore();
+      }
+    }
+
+    async function rejectApplicant(id) {
+      if (!confirm('Are you sure you want to reject this applicant?')) return;
+      const target = getApplicants().find(a => a.id === id);
+      if (!target) return;
+      try {
+        await window.CCL_AUTH.updateUserGovernance(
+          id,
+          { status: 'rejected' },
+          `Rejected application for ${target.name} (${target.email})`
+        );
+        logAuditEvent(`Rejected application for ${target.name}`);
+        showAdminToast(`Applicant ${target.name} rejected.`);
+        await loadUsersFromFirestore();
+      } catch (err) {
+        console.error('Reject error:', err);
+        showAdminToast('Failed to reject applicant.');
+      }
+    }
+
+    async function toggleAdminRole(id, makeAdmin) {
+      const target = getApplicants().find(a => a.id === id);
+      if (!target) return;
+      const verb = makeAdmin ? 'grant Administrator privileges to' : 'remove Administrator privileges from';
+      if (!confirm(`Are you sure you want to ${verb} ${target.name} (${target.email})?`)) return;
+      try {
+        const newRole = makeAdmin ? 'admin' : 'member';
+        await window.CCL_AUTH.updateUserGovernance(
+          id,
+          { role: newRole },
+          `${makeAdmin ? 'Promoted' : 'Demoted'} ${target.name} (${target.email}) to ${newRole}`
+        );
+        logAuditEvent(`Updated role for ${target.name} to ${newRole}`);
+        showAdminToast(`${target.name} is now a${makeAdmin ? 'n Administrator' : ' standard Member'}.`);
+        await loadUsersFromFirestore();
+      } catch (err) {
+        console.error('Role update error:', err);
+        showAdminToast('Failed to update role (self-demotion is blocked by security rules).');
+      }
+    }
+
+    // Render Authorized Directory Table
+    function renderAuthorizedTable() {
+      const tbody = document.getElementById('authorizedMembersTableBody');
+      if (!tbody) return;
+      const list = getApplicants();
+      const authorized = list.filter(a => a.status === 'authorized');
+      const currentUid = window.__cclAdminSession ? window.__cclAdminSession.uid : null;
+
+      if (authorized.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--admin-muted);">No authorized members found yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = authorized.map(m => {
+        const isRowAdmin = m.role === 'admin';
+        const isSelf = m.id === currentUid;
+        const initial = (m.name || 'M')[0].toUpperCase();
+        return `
+          <tr style="${isRowAdmin ? 'background:#F0FDF4;' : ''}">
+            <td>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="mini-mentor-initials" style="width:38px;height:38px;font-size:13px;">${escapeHtml(initial)}</div>
+                <div>
+                  <strong>${escapeHtml(m.name)}</strong>${isSelf ? ' <span style="font-size:11px;color:#1B6E3A;font-weight:700;">(You)</span>' : ''}
+                  <div style="font-size:12px;color:var(--admin-muted);">${escapeHtml(m.email)}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              ${isRowAdmin
+                ? '<span style="background:#1B6E3A;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">Platform Admin</span>'
+                : `<span class="tag-category">${escapeHtml(m.category || 'Member')}</span>`
+              }
+            </td>
+            <td><span class="tag-track">${escapeHtml((m.track || 'Network').split(' ')[0])}</span></td>
+            <td>${escapeHtml(m.institution || 'CCL')} · ${escapeHtml(m.jobRole || 'Member')}</td>
+            <td><span class="applicant-status-badge authorized"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px;vertical-align:-1px;"><polyline points="20 6 9 17 4 12"/></svg>${isRowAdmin ? 'Verified Admin' : 'Authorized'}</span></td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn-action-outline" style="padding:4px 8px;font-size:11.5px;" onclick="viewApplicantDetails('${escapeHtml(m.id)}')">View Dossier</button>
+                ${!isSelf ? `
+                  <button class="btn-action-outline" style="padding:4px 8px;font-size:11.5px;color:#1B6E3A;border-color:#A7F3D0;" onclick="toggleAdminRole('${escapeHtml(m.id)}', ${!isRowAdmin})">${isRowAdmin ? 'Remove Admin' : 'Make Admin'}</button>
+                  <button class="btn-action-outline" style="padding:4px 8px;font-size:11.5px;color:#6366F1;border-color:#C7D2FE;" title="Dispatch password reset email" onclick="sendMemberPasswordReset('${escapeHtml(m.email)}', '${escapeHtml(m.name)}')">Reset PW</button>
+                  <button class="btn-action-outline" style="color:#DC2626;border-color:#FECACA;padding:4px 8px;font-size:11.5px;" onclick="revokeAuthorization('${escapeHtml(m.id)}')">Revoke</button>
+                ` : '<span style="font-size:11.5px;color:#64748B;padding:4px 6px;">Active Session</span>'}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function revokeAuthorization(id) {
+      if (!confirm('Revoke authorization for this member? They will be blocked from signing in until re-authorized.')) return;
+      const target = getApplicants().find(a => a.id === id);
+      if (!target) return;
+      try {
+        await window.CCL_AUTH.updateUserGovernance(
+          id,
+          { status: 'pending' },
+          `Revoked authorization for ${target.name} (${target.email})`
+        );
+        logAuditEvent(`Revoked authorization for ${target.name}`);
+        showAdminToast(`Authorization revoked for ${target.name}.`);
+        await loadUsersFromFirestore();
+      } catch (err) {
+        console.error('Revoke error:', err);
+        showAdminToast('Failed to revoke authorization.');
+      }
+    }
+
+    function filterAuthorizedTable() {
+      const q = document.getElementById('memberSearchInput').value.toLowerCase().trim();
+      const track = document.getElementById('memberTrackFilter').value;
+      const rows = document.querySelectorAll('#authorizedMembersTableBody tr');
+
+      rows.forEach(r => {
+        const text = r.textContent.toLowerCase();
+        const matchesQ = !q || text.includes(q);
+        const matchesTrack = track === 'all' || text.includes(track.toLowerCase());
+        r.style.display = (matchesQ && matchesTrack) ? '' : 'none';
+      });
+    }
+
+    // Update KPI numbers
+    function updateKpis() {
+      const list = getApplicants();
+      const pendingCount = list.filter(a => a.status === 'pending').length;
+      const authorizedCount = list.filter(a => a.status === 'authorized').length;
+
+      const kpiPending = document.getElementById('kpiPendingCount');
+      const kpiAuth = document.getElementById('kpiAuthorizedCount');
+      const badgeQueue = document.getElementById('badgePendingQueue');
+      const btnHero = document.getElementById('btnHeroCount');
+
+      if (kpiPending) kpiPending.textContent = pendingCount;
+      if (kpiAuth) kpiAuth.textContent = authorizedCount;
+      if (badgeQueue) badgeQueue.textContent = pendingCount;
+      if (btnHero) btnHero.textContent = pendingCount;
+    }
+
+    // Modal controls
+    function openAddMemberModal() {
+      document.getElementById('addMemberModal').classList.add('open');
+    }
+
+    function openAddOppModal() {
+      document.getElementById('oppEditId').value = '';
+      document.getElementById('addOppForm').reset();
+      document.getElementById('oppModalHeading').textContent = 'Post Verified Opportunity';
+      document.getElementById('oppModalSub').textContent = 'Publish an exclusive role or referral opportunity to the consultant board.';
+      document.getElementById('oppSubmitBtn').textContent = 'Publish Opportunity';
+      document.getElementById('addOppModal').classList.add('open');
+    }
+
+    function openEditOppModal(id) {
+      const list = getOpps();
+      const item = list.find(o => o.id === id);
+      if (!item) return;
+
+      document.getElementById('oppEditId').value = item.id;
+      document.getElementById('newOppTitle').value = item.title || '';
+      document.getElementById('newOppOrg').value = item.org || '';
+      document.getElementById('newOppCategory').value = item.category || 'Strategy';
+      document.getElementById('newOppLocation').value = item.location || '';
+      document.getElementById('newOppDeadline').value = item.deadline || '';
+      document.getElementById('newOppDesc').value = item.desc || '';
+      document.getElementById('newOppLink').value = item.link || '';
+
+      document.getElementById('oppModalHeading').textContent = 'Edit Career Opportunity';
+      document.getElementById('oppModalSub').textContent = 'Update opportunity details, deadlines, descriptions, or application URLs.';
+      document.getElementById('oppSubmitBtn').textContent = 'Save Changes';
+      document.getElementById('addOppModal').classList.add('open');
+    }
+
+    function closeAdminModals() {
+      document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
+    }
+
+    document.querySelectorAll('.modal-overlay').forEach(m => {
+      m.addEventListener('click', function(e) {
+        if (e.target === this) closeAdminModals();
+      });
+    });
+
+    // Direct Member Add
+    function handleDirectMemberAdd(e) {
+      e.preventDefault();
+      const name = document.getElementById('newMemberName').value.trim();
+      const email = document.getElementById('newMemberEmail').value.trim();
+      const category = document.getElementById('newMemberCategory').value;
+      const track = document.getElementById('newMemberTrack').value;
+      const school = document.getElementById('newMemberSchool').value.trim();
+      const cohort = document.getElementById('newMemberCohort').value.trim();
+      const role = document.getElementById('newMemberRole').value.trim();
+
+      const newMember = {
+        id: 'member-' + Date.now(),
+        name,
+        email,
+        category,
+        track,
+        institution: school,
+        degree: 'Consultant Candidate',
+        cohort,
+        cycle: '2025/2026',
+        role,
+        headline: `${role || 'Consultant'} @ CCL | ${track.split(' ')[0]} Track`,
+        bio: `Verified member of the Consulting Club of Lagos in the ${track}.`,
+        status: 'authorized',
+        authorizedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      };
+
+      const list = getApplicants();
+      list.push(newMember);
+      saveApplicants(list);
+      closeAdminModals();
+      document.getElementById('addMemberForm').reset();
+      logAuditEvent(`Manually registered & authorized ${name} (${track.split(' ')[0]})`);
+      showAdminToast(`${name} added and authorized successfully!`);
+    }
+
+    // Announcements
+    const DEFAULT_ANNOUNCEMENTS = [
+      {
+        id: "ann-1",
+        title: "Fall Cycle Case Finals Submission Deadline",
+        category: "Case Challenge",
+        body: "All teams participating in the internal client casework challenge must submit final slide decks and valuation annexes by this Friday.",
+        date: "Today"
+      },
+      {
+        id: "ann-2",
+        title: "1-on-1 Mentorship Applications for 2026/27 Cycle",
+        category: "Mentorship Initiative",
+        body: "Senior advisory pairing with Platform Administrator Salawu Eniola is active. Submit pairing preferences through the portal.",
+        date: "Yesterday"
+      }
+    ];
+
+    function getAnnouncements() {
+      try {
+        const raw = localStorage.getItem('ccl_admin_announcements');
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return DEFAULT_ANNOUNCEMENTS;
+    }
+
+    function renderAnnouncements() {
+      const container = document.getElementById('liveAnnouncementsList');
+      if (!container) return;
+      const list = getAnnouncements();
+
+      container.innerHTML = list.map(item => `
+        <div style="background:#FFFFFF;border:1px solid var(--admin-border);border-radius:10px;padding:18px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span class="tag-track" style="font-size:10.5px;">${item.category}</span>
+              <span style="font-size:12px;color:var(--admin-muted);">${item.date}</span>
+            </div>
+            <h4 style="margin:0 0 4px;font-size:16px;color:var(--admin-ink);">${item.title}</h4>
+            <p style="margin:0;font-size:13.5px;color:#475569;line-height:1.5;">${item.body}</p>
+          </div>
+          <div>
+            <button class="btn-action-outline" style="color:#DC2626;border-color:#FECACA;padding:4px 8px;font-size:11.5px;" onclick="deleteAnnouncement('${item.id}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function handlePublishAnnouncement(e) {
+      e.preventDefault();
+      const title = document.getElementById('annTitle').value.trim();
+      const category = document.getElementById('annCategory').value.trim() || 'General Announcement';
+      const body = document.getElementById('annBody').value.trim();
+
+      const item = {
+        id: 'ann-' + Date.now(),
+        title,
+        category,
+        body,
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      };
+
+      const list = getAnnouncements();
+      list.unshift(item);
+      localStorage.setItem('ccl_admin_announcements', JSON.stringify(list));
+      renderAnnouncements();
+      document.getElementById('announcementForm').reset();
+      logAuditEvent(`Published official announcement: "${title}" [${category}]`);
+      showAdminToast("Announcement published and synchronized to consultant portal!");
+
+      // Sync to Cloud Firestore
+      if (window.CCL_AUTH && typeof window.CCL_AUTH.saveAnnouncement === 'function') {
+        try {
+          await window.CCL_AUTH.saveAnnouncement(item);
+        } catch (err) {
+          console.warn('Cloud announcement sync error:', err);
+        }
+      }
+    }
+
+    async function deleteAnnouncement(id) {
+      if (confirm('Delete this announcement?')) {
+        let list = getAnnouncements();
+        list = list.filter(a => a.id !== id);
+        localStorage.setItem('ccl_admin_announcements', JSON.stringify(list));
+        renderAnnouncements();
+        showAdminToast("Announcement removed.");
+
+        // Delete from Cloud Firestore
+        if (window.CCL_AUTH && typeof window.CCL_AUTH.deleteAnnouncement === 'function') {
+          try {
+            await window.CCL_AUTH.deleteAnnouncement(id);
+          } catch (err) {
+            console.warn('Cloud announcement deletion error:', err);
+          }
+        }
+      }
+    }
+
+    // Opportunities
+    const DEFAULT_OPPS = [
+      {
+        id: "opp-volaris-1",
+        title: "Junior Software Developer",
+        org: "Volaris Group",
+        category: "Tech & Analytics",
+        deadline: "Dec 20",
+        location: "Remote - Ireland / Hybrid",
+        desc: "Are you passionate about marketing, technology and helping businesses connect with the right people at the right time? As The Marketing Cloud for Microsoft Dynamics™, ClickDimensions exists to make revenue technology simple, affordable and accessible so every company can drive growth through better customer engagement. We're looking for a passionate Junior Software Developer looking to join a dynamic team and work with cutting-edge technologies. The ideal candidate will have an interest in React, Angular, .NET, and SQL, with added interest in Azure native services. This role will be involved in designing, developing, and maintaining our innovative software solutions around marketing automation.",
+        link: "https://wd3.myworkdaysite.com/recruiting/volarisgroup/Volaris/job/Remote-Ireland/Junior-Software-Developer_R71306-1?source=LinkedIn"
+      }
+    ];
+
+    function extractFirstUrl(text) {
+      if (!text) return '';
+      const match = text.match(/(https?:\/\/[^\s<>"']+)/i);
+      return match ? match[1] : '';
+    }
+
+    function autolinkText(text) {
+      if (!text) return '';
+      let escaped = escapeHtml(text);
+      const urlRegex = /(https?:\/\/[^\s<>"']+)/gi;
+      return escaped.replace(urlRegex, function(url) {
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:var(--admin-primary);font-weight:600;text-decoration:underline;word-break:break-all;">${url} ↗</a>`;
+      });
+    }
+
+    function getOpps() {
+      try {
+        const raw = localStorage.getItem('ccl_admin_opps');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            const cleaned = parsed.filter(o => o.id !== 'opp-1' && o.id !== 'opp-2' && o.id !== 'opp-3');
+            if (cleaned.length > 0) {
+              return cleaned.map(o => {
+                if (!o.link && o.desc) {
+                  const extracted = extractFirstUrl(o.desc);
+                  if (extracted) o.link = extracted;
+                }
+                return o;
+              });
+            }
+          }
+        }
+      } catch (e) {}
+      return DEFAULT_OPPS;
+    }
+
+    function renderOpps() {
+      const container = document.getElementById('opportunitiesAdminList');
+      if (!container) return;
+      const list = getOpps();
+
+      container.innerHTML = list.map(item => `
+        <div style="background:#FFFFFF;border:1px solid var(--admin-border);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <span class="tag-track">${escapeHtml(item.category)}</span>
+            <span style="font-size:12px;color:var(--admin-muted);">Deadline: ${escapeHtml(item.deadline)}</span>
+          </div>
+          <h4 style="margin:0;font-size:16px;color:var(--admin-ink);">${escapeHtml(item.title)}</h4>
+          <div style="font-size:13px;font-weight:600;color:var(--admin-primary);">${escapeHtml(item.org)} ${item.location ? '· ' + escapeHtml(item.location) : ''}</div>
+          <p style="margin:0;font-size:13px;color:var(--admin-muted);line-height:1.5;">${autolinkText(item.desc)}</p>
+          ${item.link ? `
+            <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;margin-top:4px;word-break:break-all;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0D9488" stroke-width="2" style="flex-shrink:0;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <span style="font-size:12px;font-weight:600;color:var(--admin-ink);flex-shrink:0;">Job Link:</span>
+              <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:var(--admin-primary);text-decoration:underline;">
+                ${escapeHtml(item.link)} ↗
+              </a>
+            </div>
+          ` : ''}
+          <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid #F1F5F9;">
+            <button class="btn-action-outline" style="padding:4px 10px;font-size:11.5px;" onclick="openEditOppModal('${item.id}')">Edit Role</button>
+            <button class="btn-action-outline" style="color:#DC2626;border-color:#FECACA;padding:4px 8px;font-size:11.5px;" onclick="deleteOpp('${item.id}')">Remove</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function handlePostOpp(e) {
+      e.preventDefault();
+      const editId = document.getElementById('oppEditId').value;
+      const title = document.getElementById('newOppTitle').value.trim();
+      const org = document.getElementById('newOppOrg').value.trim();
+      const category = document.getElementById('newOppCategory').value;
+      const location = (document.getElementById('newOppLocation') ? document.getElementById('newOppLocation').value.trim() : '') || 'Lagos Office / Hybrid';
+      const deadline = document.getElementById('newOppDeadline').value.trim();
+      const desc = document.getElementById('newOppDesc').value.trim();
+      let link = (document.getElementById('newOppLink') ? document.getElementById('newOppLink').value.trim() : '');
+
+      if (!link) {
+        const extracted = extractFirstUrl(desc);
+        if (extracted) link = extracted;
+      }
+
+      let list = getOpps();
+      let savedItem = null;
+
+      if (editId) {
+        const idx = list.findIndex(o => o.id === editId);
+        if (idx !== -1) {
+          list[idx] = {
+            ...list[idx],
+            title,
+            org,
+            category,
+            location,
+            deadline,
+            desc,
+            link
+          };
+          savedItem = list[idx];
+          logAuditEvent(`Updated verified opportunity: ${title} (${org})`);
+          showAdminToast("Opportunity updated successfully!");
+        }
+      } else {
+        const item = {
+          id: 'opp-' + Date.now(),
+          title,
+          org,
+          category,
+          location,
+          deadline,
+          desc,
+          link
+        };
+        list.unshift(item);
+        savedItem = item;
+        logAuditEvent(`Posted verified opportunity: ${title} (${org})`);
+        showAdminToast("Opportunity published to member board!");
+      }
+
+      localStorage.setItem('ccl_admin_opps', JSON.stringify(list));
+      renderOpps();
+      closeAdminModals();
+      document.getElementById('addOppForm').reset();
+
+      // Cloud Firestore synchronization
+      if (savedItem && window.CCL_AUTH && typeof window.CCL_AUTH.saveOpportunity === 'function') {
+        try {
+          const res = await window.CCL_AUTH.saveOpportunity(savedItem);
+          if (!res.success) {
+            console.warn('Cloud sync notification:', res.error);
+          }
+        } catch (syncErr) {
+          console.warn('Error saving opportunity to Cloud Firestore:', syncErr);
+        }
+      }
+    }
+
+    async function deleteOpp(id) {
+      if (confirm('Remove this opportunity listing?')) {
+        let list = getOpps();
+        list = list.filter(o => o.id !== id);
+        localStorage.setItem('ccl_admin_opps', JSON.stringify(list));
+        renderOpps();
+        showAdminToast("Opportunity listing removed.");
+
+        // Delete from Cloud Firestore
+        if (window.CCL_AUTH && typeof window.CCL_AUTH.deleteOpportunity === 'function') {
+          try {
+            await window.CCL_AUTH.deleteOpportunity(id);
+          } catch (delErr) {
+            console.warn('Error deleting opportunity from Cloud Firestore:', delErr);
+          }
+        }
+      }
+    }
+
+    async function syncOppsFromCloud() {
+      if (window.CCL_AUTH) {
+        try {
+          if (typeof window.CCL_AUTH.syncLocalOpportunitiesToCloud === 'function') {
+            await window.CCL_AUTH.syncLocalOpportunitiesToCloud();
+          }
+          if (typeof window.CCL_AUTH.syncLocalAnnouncementsToCloud === 'function') {
+            await window.CCL_AUTH.syncLocalAnnouncementsToCloud();
+          }
+          if (typeof window.CCL_AUTH.fetchOpportunities === 'function') {
+            const remote = await window.CCL_AUTH.fetchOpportunities();
+            if (Array.isArray(remote) && remote.length > 0) {
+              renderOpps();
+            }
+          }
+          if (typeof window.CCL_AUTH.fetchAnnouncements === 'function') {
+            const remoteAnn = await window.CCL_AUTH.fetchAnnouncements();
+            if (Array.isArray(remoteAnn) && remoteAnn.length > 0) {
+              renderAnnouncements();
+            }
+          }
+        } catch (e) {
+          console.warn('Cloud sync notice:', e);
+        }
+      }
+    }
+
+    // Audit Log
+    function getAuditLog() {
+      try {
+        const raw = localStorage.getItem('ccl_admin_audit_log');
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return [
+        { time: "Just now", admin: "Salawu Eniola", event: "Administrator Console initialized" },
+        { time: "10 mins ago", admin: "Salawu Eniola", event: "Platform integrity check completed: 0 unverified claims" }
+      ];
+    }
+
+    function logAuditEvent(event) {
+      const list = getAuditLog();
+      list.unshift({
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        admin: "Salawu Eniola",
+        event
+      });
+      localStorage.setItem('ccl_admin_audit_log', JSON.stringify(list.slice(0, 50)));
+      renderAuditLog();
+    }
+
+    function renderAuditLog() {
+      const container = document.getElementById('auditLogContainer');
+      if (!container) return;
+      const list = getAuditLog();
+
+      container.innerHTML = list.map(item => `
+        <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#10B981;"></span>
+            <strong>${item.admin}:</strong>
+            <span>${item.event}</span>
+          </div>
+          <span style="color:var(--admin-muted);font-size:12px;">${item.time}</span>
+        </div>
+      `).join('');
+    }
+
+    function clearAuditLog() {
+      localStorage.removeItem('ccl_admin_audit_log');
+      renderAuditLog();
+      showAdminToast("Audit log display cleared.");
+    }
+
+    // Mobile menu toggle
+    const menuToggle = document.getElementById('menuToggle');
+    if (menuToggle) {
+      menuToggle.addEventListener('click', () => {
+        document.getElementById('adminSidebar').classList.toggle('open');
+      });
+    }
+
+    // Quick set category tag
+    function setAnnCategory(val) {
+      const el = document.getElementById('annCategory');
+      if (el) el.value = val;
+    }
+
+    // View Applicant / Member Dossier
+    function viewApplicantDetails(id) {
+      const list = getApplicants();
+      const m = list.find(a => a.id === id);
+      if (!m) return;
+
+      const modal = document.getElementById('dossierModal');
+      const nameEl = document.getElementById('dossierName');
+      const emailEl = document.getElementById('dossierEmail');
+      const avatarEl = document.getElementById('dossierAvatar');
+      const bodyEl = document.getElementById('dossierBody');
+      const actionsEl = document.getElementById('dossierActions');
+
+      if (nameEl) nameEl.textContent = m.name;
+      if (emailEl) emailEl.textContent = m.email;
+      
+      if (avatarEl) {
+        avatarEl.textContent = (m.name || 'M').split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase();
+      }
+
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#F8FAFC;padding:14px;border-radius:8px;border:1px solid #E2E8F0;">
+            <div><span style="color:var(--admin-muted);font-size:12px;">Classification:</span><br><strong>${escapeHtml(m.category || 'Member')}</strong></div>
+            <div><span style="color:var(--admin-muted);font-size:12px;">Track:</span><br><strong>${escapeHtml(m.track || 'Alumni Network')}</strong></div>
+            <div><span style="color:var(--admin-muted);font-size:12px;">CCL Cohort:</span><br><strong>${escapeHtml(m.cohort || 'N/A')}</strong></div>
+            <div><span style="color:var(--admin-muted);font-size:12px;">Graduation Year:</span><br><strong>${escapeHtml(m.gradYear || 'N/A')}</strong></div>
+            <div><span style="color:var(--admin-muted);font-size:12px;">Organization / Firm:</span><br><strong>${escapeHtml(m.institution || 'N/A')}</strong></div>
+            <div><span style="color:var(--admin-muted);font-size:12px;">Position / Title:</span><br><strong>${escapeHtml(m.jobRole || 'Member')}</strong></div>
+          </div>
+          <div style="background:#FFFFFF;border:1px solid #E2E8F0;padding:12px 14px;border-radius:8px;">
+            <span style="color:var(--admin-muted);font-size:12px;">Professional Headline:</span><br>
+            <div style="font-weight:600;margin-top:2px;">${escapeHtml(m.headline || 'CCL Member')}</div>
+          </div>
+          <div style="background:#FFFFFF;border:1px solid #E2E8F0;padding:12px 14px;border-radius:8px;">
+            <span style="color:var(--admin-muted);font-size:12px;">Bio / Verification Notes:</span><br>
+            <p style="margin:4px 0 0;line-height:1.5;color:#475569;">${escapeHtml(m.bio || 'Credentials submitted for verification.')}</p>
+          </div>
+          <div style="font-size:12px;color:var(--admin-muted);display:flex;justify-content:space-between;align-items:center;">
+            <span>User UID: <code>${escapeHtml(m.id)}</code></span>
+            <span>Status: <span class="applicant-status-badge ${escapeHtml(m.status)}">${escapeHtml(m.status)}</span></span>
+          </div>
+        `;
+      }
+
+      if (actionsEl) {
+        const currentUid = window.__cclAdminSession ? window.__cclAdminSession.uid : null;
+        if (m.status === 'pending') {
+          actionsEl.innerHTML = `
+            <button class="btn-action-outline" onclick="closeAdminModals()">Close</button>
+            <button class="btn-reject" onclick="rejectApplicant('${escapeHtml(m.id)}');closeAdminModals();">Reject Request</button>
+            <button class="btn-authorize" onclick="authorizeApplicant('${escapeHtml(m.id)}');closeAdminModals();">Authorize Member</button>
+          `;
+        } else if (m.id !== currentUid) {
+          actionsEl.innerHTML = `
+            <button class="btn-action-outline" onclick="closeAdminModals()">Close</button>
+            <button class="btn-action-outline" style="color:#DC2626;border-color:#FECACA;" onclick="revokeAuthorization('${escapeHtml(m.id)}');closeAdminModals();">Revoke Authorization</button>
+          `;
+        } else {
+          actionsEl.innerHTML = `<button class="btn-action-outline" onclick="closeAdminModals()">Close</button>`;
+        }
+      }
+
+      if (modal) modal.classList.add('open');
+    }
+
+    // Check & Render Live Notification Banner
+    function checkPendingAlertBanner() {
+      const banner = document.getElementById('newApplicantNotificationBanner');
+      const titleEl = document.getElementById('alertBannerTitle');
+      const textEl = document.getElementById('alertBannerText');
+      if (!banner) return;
+
+      const list = getApplicants();
+      const pending = list.filter(a => a.status === 'pending');
+
+      if (pending.length > 0) {
+        const latest = pending[0];
+        if (titleEl) titleEl.textContent = `New Registration Request: ${latest.name}`;
+        if (textEl) textEl.textContent = `${latest.category} · ${latest.cohort} (${latest.role || 'Member'} at ${latest.institution || 'CCL'}) awaiting verification.`;
+        banner.style.display = 'block';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    function dismissAlertBanner() {
+      const banner = document.getElementById('newApplicantNotificationBanner');
+      if (banner) banner.style.display = 'none';
+      localStorage.removeItem('ccl_admin_new_alert');
+    }
+
+    // Real-Time Storage Listener across browser tabs
+    window.addEventListener('storage', function(e) {
+      if (e.key === 'ccl_admin_applicants' || e.key === 'ccl_admin_new_alert') {
+        renderQueue();
+        renderAuthorizedTable();
+        updateKpis();
+        checkPendingAlertBanner();
+        showAdminToast('Incoming registration request updated in queue!');
+      }
+      if (e.key === 'ccl_admin_announcements') {
+        renderAnnouncements();
+      }
+    });
+
+    // ════════════════════════════════════════════════════════════════════
+    // ADMINISTRATOR PROFILE, CREDENTIALS & GOVERNANCE HANDLERS
+    // ════════════════════════════════════════════════════════════════════
+
+    function syncAdminProfileUI(session) {
+      if (!session) return;
+      const uid = session.uid || (window.__cclAdminSession ? window.__cclAdminSession.uid : 'current');
+      const customLocalAvatar = localStorage.getItem('ccl_admin_custom_avatar_' + uid) ||
+                                localStorage.getItem('ccl_admin_custom_avatar_current');
+
+      const name = session.name || 'Administrator';
+      const headline = session.headline || 'Platform Administrator';
+      const email = session.email || '';
+      const bio = session.bio || '';
+
+      // Determine avatar source: persistent local canvas upload, project file, or default
+      let avatar = 'IMG_0569 - salawu Eniola.jpeg';
+      if (customLocalAvatar && (!session.avatar || session.avatar === 'local_custom_avatar' || session.avatar.startsWith('local_') || session.avatar === 'custom_avatar')) {
+        avatar = customLocalAvatar;
+      } else if (session.avatar && session.avatar !== 'local_custom_avatar' && session.avatar !== 'custom_avatar') {
+        avatar = session.avatar;
+      } else if (customLocalAvatar) {
+        avatar = customLocalAvatar;
+      }
+
+      const nameInput = document.getElementById('adminEditName');
+      const headlineInput = document.getElementById('adminEditHeadline');
+      const emailInput = document.getElementById('adminEditEmail');
+      const bioInput = document.getElementById('adminEditBio');
+      const previewImg = document.getElementById('adminProfilePreview');
+      const avatarHidden = document.getElementById('adminAvatarHidden');
+
+      const sidebarAvatar = document.getElementById('adminSidebarAvatar');
+      const profileName = document.getElementById('adminProfileName');
+      const profileRole = document.getElementById('adminProfileRole');
+      const authName = document.getElementById('adminAuthenticatedName');
+      const welcomeTitle = document.getElementById('adminWelcomeTitle');
+
+      if (nameInput) nameInput.value = name;
+      if (headlineInput) headlineInput.value = headline;
+      if (emailInput) emailInput.value = email;
+      if (bioInput) bioInput.value = bio;
+      if (avatarHidden) avatarHidden.value = session.avatar || (customLocalAvatar ? 'local_custom_avatar' : '');
+
+      if (previewImg) {
+        previewImg.src = avatar;
+        previewImg.onerror = function() {
+          this.onerror = null;
+          this.src = 'IMG_0569 - salawu Eniola.jpeg';
+        };
+      }
+      if (sidebarAvatar) {
+        sidebarAvatar.src = avatar;
+        sidebarAvatar.onerror = function() {
+          this.onerror = null;
+          this.src = 'IMG_0569 - salawu Eniola.jpeg';
+        };
+      }
+      if (profileName) profileName.textContent = name;
+      if (profileRole) profileRole.textContent = headline;
+      if (authName) authName.textContent = name;
+      if (welcomeTitle) welcomeTitle.textContent = `Welcome, Administrator ${name}`;
+    }
+    window.syncAdminProfileUI = syncAdminProfileUI;
+
+    async function handleSaveAdminProfile(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveAdminProfileBtn');
+      const originalText = btn ? btn.textContent : 'Save Profile Changes';
+
+      const name = document.getElementById('adminEditName').value.trim();
+      const headline = document.getElementById('adminEditHeadline').value.trim();
+      const bio = document.getElementById('adminEditBio').value.trim();
+      let avatar = document.getElementById('adminAvatarHidden').value.trim();
+
+      const uid = window.__cclAdminSession?.uid || 'current';
+      const customLocalAvatar = localStorage.getItem('ccl_admin_custom_avatar_' + uid) ||
+                                localStorage.getItem('ccl_admin_custom_avatar_current');
+
+      if (!avatar && customLocalAvatar) {
+        avatar = 'local_custom_avatar';
+      }
+
+      if (!name) {
+        showAdminToast('Please provide your full name.');
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Saving changes...';
+      }
+
+      try {
+        if (!window.CCL_AUTH || typeof window.CCL_AUTH.updateAdminProfile !== 'function') {
+          throw new Error('Authentication module not initialized.');
+        }
+
+        const res = await window.CCL_AUTH.updateAdminProfile({
+          name,
+          headline,
+          bio,
+          avatar
+        });
+
+        if (res.success) {
+          if (window.__cclAdminSession) {
+            window.__cclAdminSession.name = name;
+            window.__cclAdminSession.headline = headline;
+            window.__cclAdminSession.bio = bio;
+            window.__cclAdminSession.avatar = avatar;
+          }
+          syncAdminProfileUI(window.__cclAdminSession || { name, headline, bio, avatar });
+          logAuditEvent(`Administrator updated profile details (${name})`);
+          showAdminToast('Administrator profile updated successfully!');
+          await loadUsersFromFirestore();
+        } else {
+          showAdminToast(res.error || 'Failed to update profile.');
+        }
+      } catch (err) {
+        console.error('Save profile error:', err);
+        showAdminToast(err.message || 'Error updating profile.');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
+      }
+    }
+    window.handleSaveAdminProfile = handleSaveAdminProfile;
+
+    async function handleChangeAdminPassword(e) {
+      e.preventDefault();
+      const newPass = document.getElementById('adminNewPassword').value;
+      const confirmPass = document.getElementById('adminConfirmPassword').value;
+      const currentPass = document.getElementById('adminCurrentPassword').value;
+      const btn = document.getElementById('adminUpdatePasswordBtn');
+      const originalText = btn ? btn.textContent : 'Update Password';
+
+      if (newPass !== confirmPass) {
+        showAdminToast('New passwords do not match. Please verify.');
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Updating password...';
+      }
+
+      try {
+        if (!window.CCL_AUTH || typeof window.CCL_AUTH.changeAdminPassword !== 'function') {
+          throw new Error('Authentication module not initialized.');
+        }
+
+        const res = await window.CCL_AUTH.changeAdminPassword(newPass, currentPass || null);
+
+        if (res.success) {
+          document.getElementById('adminPasswordForm').reset();
+          const currGroup = document.getElementById('currentPasswordGroup');
+          if (currGroup) currGroup.style.display = 'none';
+          logAuditEvent('Administrator account password changed');
+          showAdminToast('Password changed successfully!');
+        } else if (res.requiresRecentLogin) {
+          const currGroup = document.getElementById('currentPasswordGroup');
+          if (currGroup) {
+            currGroup.style.display = 'block';
+            const currInput = document.getElementById('adminCurrentPassword');
+            if (currInput) {
+              currInput.required = true;
+              currInput.focus();
+            }
+          }
+          showAdminToast(res.error || 'Please enter current password to verify identity.');
+        } else {
+          showAdminToast(res.error || 'Failed to update password.');
+        }
+      } catch (err) {
+        console.error('Password change error:', err);
+        showAdminToast(err.message || 'Error updating password.');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
+      }
+    }
+    window.handleChangeAdminPassword = handleChangeAdminPassword;
+
+    async function handleDispatchPasswordReset() {
+      const emailInput = document.getElementById('dispatchResetEmailInput');
+      const email = emailInput ? emailInput.value.trim() : '';
+
+      if (!email) {
+        showAdminToast('Please enter an email address.');
+        return;
+      }
+
+      if (!confirm(`Dispatch a secure password reset email to ${email}?`)) return;
+
+      try {
+        if (!window.CCL_AUTH || typeof window.CCL_AUTH.sendPasswordReset !== 'function') {
+          throw new Error('Authentication module not initialized.');
+        }
+
+        const res = await window.CCL_AUTH.sendPasswordReset(email);
+        if (res.success) {
+          logAuditEvent(`Dispatched password reset email to ${email}`);
+          showAdminToast(res.message || `Password reset link dispatched to ${email}!`);
+          if (emailInput) emailInput.value = '';
+        } else {
+          showAdminToast(res.error || 'Failed to dispatch password reset.');
+        }
+      } catch (err) {
+        console.error('Dispatch reset error:', err);
+        showAdminToast(err.message || 'Error dispatching reset link.');
+      }
+    }
+    window.handleDispatchPasswordReset = handleDispatchPasswordReset;
+
+    async function sendMemberPasswordReset(email, name) {
+      if (!confirm(`Dispatch a password reset link to ${name} (${email})?`)) return;
+
+      try {
+        if (!window.CCL_AUTH || typeof window.CCL_AUTH.sendPasswordReset !== 'function') {
+          throw new Error('Authentication module not initialized.');
+        }
+
+        const res = await window.CCL_AUTH.sendPasswordReset(email);
+        if (res.success) {
+          logAuditEvent(`Dispatched password reset for ${name} (${email})`);
+          showAdminToast(`Password reset link dispatched to ${email}!`);
+        } else {
+          showAdminToast(res.error || 'Failed to dispatch reset email.');
+        }
+      } catch (err) {
+        console.error('Member reset error:', err);
+        showAdminToast(err.message || 'Error dispatching reset link.');
+      }
+    }
+    window.sendMemberPasswordReset = sendMemberPasswordReset;
+
+    function handleAdminPhotoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showAdminToast('Please select a valid image file (JPG, PNG, WebP).');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const rawData = evt.target.result;
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxDim = 240;
+          let w = img.width;
+          let h = img.height;
+          if (w > h) {
+            if (w > maxDim) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            }
+          } else {
+            if (h > maxDim) {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+          const preview = document.getElementById('adminProfilePreview');
+          const sidebarAvatar = document.getElementById('adminSidebarAvatar');
+          if (preview) preview.src = compressedDataUrl;
+          if (sidebarAvatar) sidebarAvatar.src = compressedDataUrl;
+
+          const uid = window.__cclAdminSession?.uid || 'current';
+          try {
+            localStorage.setItem('ccl_admin_custom_avatar_' + uid, compressedDataUrl);
+            localStorage.setItem('ccl_admin_custom_avatar_current', compressedDataUrl);
+          } catch (storageErr) {
+            console.warn('LocalStorage save error:', storageErr);
+          }
+
+          const hidden = document.getElementById('adminAvatarHidden');
+          if (hidden) hidden.value = 'local_custom_avatar';
+
+          showAdminToast('Photo loaded and preview updated! Click "Save Profile Changes" to save.');
+        };
+        img.src = rawData;
+      };
+      reader.readAsDataURL(file);
+    }
+    window.handleAdminPhotoUpload = handleAdminPhotoUpload;
+
+    const CLUB_PHOTOS = [
+      { name: "David Ajayi", file: "DAVID.jpg" },
+      { name: "Salawu Eniola", file: "IMG_0569 - salawu Eniola.jpeg" },
+      { name: "Salawu Idera", file: "IMG-20240913-WA0137(5) - Salawu Idera.jpg" },
+      { name: "Chidiebere Onwubiko", file: "CHIDIEBERE.jpg" },
+      { name: "Atiat Adeowo", file: "Atiat Adeowo.jpeg" },
+      { name: "Faith Thompson", file: "Faith Thompson.jpg.jpeg" },
+      { name: "Emmanuel Idoko", file: "Emmanuel idoko .jpeg" },
+      { name: "Okwuchukwu Solomon", file: "Okwuchukwu Solomon.jpg.jpeg" },
+      { name: "Iceyy", file: "ICEYY.jpg" },
+      { name: "Israel", file: "ISRAEL.jpg" },
+      { name: "Promise", file: "PROMISE.jpg" },
+      { name: "Taofikat", file: "TAOFIKAT.jpg" }
+    ];
+
+    function toggleClubPhotoPicker() {
+      const container = document.getElementById('clubPhotoPickerContainer');
+      if (!container) return;
+      const isOpen = container.style.display !== 'none';
+      if (isOpen) {
+        container.style.display = 'none';
+      } else {
+        renderClubPhotoOptions();
+        container.style.display = 'block';
+      }
+    }
+    window.toggleClubPhotoPicker = toggleClubPhotoPicker;
+
+    function renderClubPhotoOptions() {
+      const list = document.getElementById('clubPhotoOptions');
+      if (!list) return;
+      list.innerHTML = CLUB_PHOTOS.map(p => `
+        <div onclick="selectClubPhoto('${escapeHtml(p.file)}')" style="cursor:pointer;text-align:center;width:68px;padding:6px;border-radius:8px;background:#fff;border:1px solid #CBD5E1;transition:all 0.15s ease;" onmouseover="this.style.borderColor='#1B6E3A';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='#CBD5E1';this.style.transform='none'">
+          <img src="${escapeHtml(p.file)}" alt="${escapeHtml(p.name)}" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:1.5px solid var(--admin-primary);display:block;margin:0 auto 4px;" onerror="this.onerror=null;this.src='IMG_0569 - salawu Eniola.jpeg';">
+          <div style="font-size:10px;font-weight:600;color:var(--admin-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(p.name)}">${escapeHtml(p.name.split(' ')[0])}</div>
+        </div>
+      `).join('');
+    }
+
+    function selectClubPhoto(filename) {
+      const preview = document.getElementById('adminProfilePreview');
+      const sidebarAvatar = document.getElementById('adminSidebarAvatar');
+      const hidden = document.getElementById('adminAvatarHidden');
+
+      if (preview) preview.src = filename;
+      if (sidebarAvatar) sidebarAvatar.src = filename;
+      if (hidden) hidden.value = filename;
+
+      const uid = window.__cclAdminSession?.uid || 'current';
+      localStorage.removeItem('ccl_admin_custom_avatar_' + uid);
+      localStorage.removeItem('ccl_admin_custom_avatar_current');
+
+      const container = document.getElementById('clubPhotoPickerContainer');
+      if (container) container.style.display = 'none';
+
+      showAdminToast(`Selected ${filename}! Click "Save Profile Changes" to save.`);
+    }
+    window.selectClubPhoto = selectClubPhoto;
+
+    function promptAdminPhotoUrl() {
+      const current = document.getElementById('adminAvatarHidden').value || '';
+      const url = prompt('Enter a hosted HTTPS image URL or project image filename (e.g. DAVID.jpg, https://...):', current === 'local_custom_avatar' ? '' : current);
+      if (url === null) return;
+      const clean = url.trim();
+      if (!clean) {
+        document.getElementById('adminAvatarHidden').value = '';
+        document.getElementById('adminProfilePreview').src = 'IMG_0569 - salawu Eniola.jpeg';
+        const sidebarAvatar = document.getElementById('adminSidebarAvatar');
+        if (sidebarAvatar) sidebarAvatar.src = 'IMG_0569 - salawu Eniola.jpeg';
+        const uid = window.__cclAdminSession?.uid || 'current';
+        localStorage.removeItem('ccl_admin_custom_avatar_' + uid);
+        localStorage.removeItem('ccl_admin_custom_avatar_current');
+        return;
+      }
+      if (clean.length > 500) {
+        alert('URL is too long (maximum 500 characters).');
+        return;
+      }
+      if (/^\s*(javascript|vbscript|data):/i.test(clean)) {
+        alert('Invalid or insecure URL protocol. Please provide an HTTPS link or asset name.');
+        return;
+      }
+      document.getElementById('adminAvatarHidden').value = clean;
+      document.getElementById('adminProfilePreview').src = clean;
+      const sidebarAvatar = document.getElementById('adminSidebarAvatar');
+      if (sidebarAvatar) sidebarAvatar.src = clean;
+
+      const uid = window.__cclAdminSession?.uid || 'current';
+      localStorage.removeItem('ccl_admin_custom_avatar_' + uid);
+      localStorage.removeItem('ccl_admin_custom_avatar_current');
+
+      showAdminToast('Profile image URL set! Click "Save Profile Changes" to persist.');
+    }
+    window.promptAdminPhotoUrl = promptAdminPhotoUrl;
+
+    // Sign out listener
+    const adminLogoutEl = document.getElementById('adminLogoutBtn');
+    if (adminLogoutEl) {
+      adminLogoutEl.addEventListener('click', async (e) => {
+        e.preventDefault();
+        try {
+          if (window.CCL_AUTH && typeof window.CCL_AUTH.logout === 'function') {
+            await window.CCL_AUTH.logout();
+          }
+        } catch (_) {}
+        window.location.href = 'login.html?role=admin';
+      });
+    }
+
+    // Initialize all views on load
+    document.addEventListener('DOMContentLoaded', function() {
+      renderQueue();
+      renderAuthorizedTable();
+      renderAnnouncements();
+      renderOpps();
+      renderAuditLog();
+      updateKpis();
+      checkPendingAlertBanner();
+      syncOppsFromCloud();
+    });
+
+    window.addEventListener('ccl-auth-ready', function() {
+      syncOppsFromCloud();
+    });
+  </script>
+</body>
+</html>
