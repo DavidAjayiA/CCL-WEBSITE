@@ -586,7 +586,7 @@ function sanitizePortalForConsultants(session) {
     if (topbar && !document.getElementById('adminPreviewBanner')) {
       const banner = document.createElement('div');
       banner.id = 'adminPreviewBanner';
-      banner.style.cssText = 'background:#0D4220;color:#FFFFFF;font-size:12px;padding:6px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1B6E3A;';
+      banner.style.cssText = 'background:#0D4220;color:#FFFFFF;font-size:12px;padding:8px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #1B6E3A;width:100%;box-sizing:border-box;';
       banner.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -596,7 +596,10 @@ function sanitizePortalForConsultants(session) {
           Return to Administrator Console &rarr;
         </a>
       `;
-      document.body.insertBefore(banner, document.body.firstChild);
+      const container = topbar.closest('.portal-main') || topbar.parentElement;
+      if (container) {
+        container.insertBefore(banner, topbar);
+      }
     }
   }
 }
