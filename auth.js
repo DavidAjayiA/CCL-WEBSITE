@@ -336,6 +336,17 @@ async function login(email, password, requestedRole = 'member', keepSignedIn = t
       };
     }
 
+    // Gate 3B: Strict Role Isolation — block Administrator credentials from Consultant/Member Portal
+    if (requestedRole !== 'admin' && profile.role === 'admin') {
+      await signOut(auth);
+      clearLegacyStorage();
+      return {
+        success: false,
+        code: 'admin-in-member-portal',
+        error: 'Access Denied: Administrator credentials cannot be used on the Consultant Portal. Please switch to the Staff & Admin tab.'
+      };
+    }
+
     cachedProfile = profile;
     clearLegacyStorage();
 
@@ -519,7 +530,7 @@ function isAdmin() {
 }
 
 function isConsultant() {
-  return !!(cachedProfile && cachedProfile.status === 'authorized');
+  return !!(cachedProfile && cachedProfile.status === 'authorized' && cachedProfile.role !== 'admin');
 }
 
 // ─── PORTAL ROUTE GUARD (ENFORCED ON portal.html) ───
@@ -533,6 +544,20 @@ async function protectPortalRoute(onAuthorized) {
     return null;
   }
 
+  // Strict Role Isolation: Administrator accounts cannot enter the Consultant Portal
+  if (session.role === 'admin') {
+    const renderRestricted = () => {
+      renderPortalRoleRestrictedScreen(session);
+      revealProtectedPage();
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderRestricted, { once: true });
+    } else {
+      renderRestricted();
+    }
+    return null;
+  }
+
   const applyPortalUI = () => {
     sanitizePortalForConsultants(session);
 
@@ -541,9 +566,7 @@ async function protectPortalRoute(onAuthorized) {
     const sidebarRole = document.getElementById('sidebarRole');
     if (sidebarName && session.name) sidebarName.textContent = session.name;
     if (sidebarRole) {
-      const roleLabel = session.role === 'admin'
-        ? 'Platform Administrator'
-        : `${session.category || 'Verified Member'}${session.cohort ? ' · ' + session.cohort : ''}`;
+      const roleLabel = `${session.category || 'Verified Member'}${session.cohort ? ' · ' + session.cohort : ''}`;
       sidebarRole.textContent = roleLabel;
     }
 
@@ -568,40 +591,15 @@ async function protectPortalRoute(onAuthorized) {
   return session;
 }
 
-function sanitizePortalForConsultants(session) {
-  const activeSession = session || getSession();
-  const isUserAdmin = activeSession && activeSession.role === 'admin';
-
-  if (!isUserAdmin) {
-    document.querySelectorAll('[href="admin.html"], a[title*="Admin"], [data-role="admin-only"]').forEach((el) => {
-      el.remove();
-    });
-    document.querySelectorAll('.sidebar-section-label').forEach((lbl) => {
-      if (lbl.textContent.toLowerCase().includes('admin') || lbl.textContent.toLowerCase().includes('governance')) {
-        lbl.remove();
-      }
-    });
-  } else {
-    const topbar = document.querySelector('.portal-topbar');
-    if (topbar && !document.getElementById('adminPreviewBanner')) {
-      const banner = document.createElement('div');
-      banner.id = 'adminPreviewBanner';
-      banner.style.cssText = 'background:#0D4220;color:#FFFFFF;font-size:12px;padding:8px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #1B6E3A;width:100%;box-sizing:border-box;';
-      banner.innerHTML = `
-        <div style="display:flex;align-items:center;gap:8px;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span><strong>Administrator Preview Mode:</strong> Viewing CCL Connect as an authorized member (${escapeHtml(activeSession.email)}).</span>
-        </div>
-        <a href="admin.html" style="color:#A7F3D0;text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:4px;">
-          Return to Administrator Console &rarr;
-        </a>
-      `;
-      const container = topbar.closest('.portal-main') || topbar.parentElement;
-      if (container) {
-        container.insertBefore(banner, topbar);
-      }
+function sanitizePortalForConsultants() {
+  document.querySelectorAll('[href="admin.html"], a[title*="Admin"], [data-role="admin-only"], #adminPreviewBanner').forEach((el) => {
+    el.remove();
+  });
+  document.querySelectorAll('.sidebar-section-label').forEach((lbl) => {
+    if (lbl.textContent.toLowerCase().includes('admin') || lbl.textContent.toLowerCase().includes('governance')) {
+      lbl.remove();
     }
-  }
+  });
 }
 
 // ─── ADMIN ROUTE GUARD (ENFORCED ON admin.html) ───
@@ -695,6 +693,57 @@ function renderAccessDeniedScreen(session) {
     </div>
   `;
   document.title = '403 Access Denied — CCL Connect';
+}
+
+function renderPortalRoleRestrictedScreen(session) {
+  const currentEmail = session ? escapeHtml(session.email || session.name || '') : 'Administrator';
+
+  document.body.className = '';
+  document.body.style.cssText = 'margin:0;padding:0;display:block;min-height:100vh;background:#F8FAF9;';
+  document.body.innerHTML = `
+    <div style="min-height:100vh;width:100%;background:#0F172A;color:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:24px;font-family:'Outfit',-apple-system,sans-serif;box-sizing:border-box;">
+      <div style="max-width:540px;width:100%;background:#1E293B;border:1px solid #334155;border-radius:16px;padding:36px 32px;box-shadow:0 20px 40px rgba(0,0,0,0.4);text-align:center;">
+        <div style="width:58px;height:58px;border-radius:50%;background:#451A1A;border:1px solid #7F1D1D;color:#EF4444;display:inline-flex;align-items:center;justify-content:center;margin-bottom:20px;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+
+        <div style="display:inline-block;background:#7F1D1D;color:#FECACA;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:3px 10px;border-radius:999px;margin-bottom:12px;">
+          403 Forbidden · Role Isolation
+        </div>
+
+        <h1 style="font-family:'Cormorant Garamond',serif;font-size:28px;margin:0 0 10px;color:#FFFFFF;font-weight:700;">
+          Consultant Portal Restricted for Admin Accounts
+        </h1>
+
+        <p style="font-size:14px;color:#94A3B8;line-height:1.6;margin:0 0 22px;">
+          You are currently signed in with an Administrator account (<strong>${currentEmail}</strong>). For strict role separation, administrator credentials cannot access the Consultant &amp; Alumni Portal.
+        </p>
+
+        <div style="background:#0F172A;border:1px solid #334155;border-radius:8px;padding:12px 16px;font-size:12.5px;color:#CBD5E1;text-align:left;margin-bottom:24px;line-height:1.5;">
+          <div style="font-weight:600;color:#F87171;margin-bottom:4px;">Security Policy Notice:</div>
+          Use the Administrator Console with this account, or sign out and sign in with a regular verified member account to enter the Consultant Portal.
+        </div>
+
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+          <a href="admin.html" style="background:#1B6E3A;color:#FFFFFF;text-decoration:none;padding:10px 20px;border-radius:8px;font-weight:600;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;">
+            Go to Administrator Console
+          </a>
+          <button type="button" id="portalRoleSignOutBtn" style="background:transparent;color:#CBD5E1;border:1px solid #475569;padding:10px 18px;border-radius:8px;font-weight:600;font-size:13.5px;cursor:pointer;font-family:inherit;">
+            Sign Out &amp; Use Member Login
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.title = '403 Role Restricted — CCL Connect';
+
+  const signOutBtn = document.getElementById('portalRoleSignOutBtn');
+  if (signOutBtn) {
+    signOutBtn.addEventListener('click', () => logout('login.html'));
+  }
 }
 
 // ─── ADMIN FIRESTORE GOVERNANCE API ───
