@@ -2208,11 +2208,10 @@
       const email = session.email || '';
       const bio = session.bio || '';
 
-      // Determine avatar source: persistent local canvas upload, project file, or default
+      // Determine avatar source: Firestore cloud avatar first, then local fallback, then default
+      const hasCloudAvatar = session.avatar && session.avatar !== 'local_custom_avatar' && !session.avatar.startsWith('local_') && session.avatar !== 'custom_avatar';
       let avatar = 'IMG_0569 - salawu Eniola.jpeg';
-      if (customLocalAvatar && (!session.avatar || session.avatar === 'local_custom_avatar' || session.avatar.startsWith('local_') || session.avatar === 'custom_avatar')) {
-        avatar = customLocalAvatar;
-      } else if (session.avatar && session.avatar !== 'local_custom_avatar' && session.avatar !== 'custom_avatar') {
+      if (hasCloudAvatar) {
         avatar = session.avatar;
       } else if (customLocalAvatar) {
         avatar = customLocalAvatar;
@@ -2235,7 +2234,7 @@
       if (headlineInput) headlineInput.value = headline;
       if (emailInput) emailInput.value = email;
       if (bioInput) bioInput.value = bio;
-      if (avatarHidden) avatarHidden.value = session.avatar || (customLocalAvatar ? 'local_custom_avatar' : '');
+      if (avatarHidden) avatarHidden.value = hasCloudAvatar ? session.avatar : (customLocalAvatar || '');
 
       if (previewImg) {
         previewImg.src = avatar;
@@ -2272,8 +2271,8 @@
       const customLocalAvatar = localStorage.getItem('ccl_admin_custom_avatar_' + uid) ||
                                 localStorage.getItem('ccl_admin_custom_avatar_current');
 
-      if (!avatar && customLocalAvatar) {
-        avatar = 'local_custom_avatar';
+      if ((!avatar || avatar === 'local_custom_avatar' || avatar === 'custom_avatar') && customLocalAvatar) {
+        avatar = customLocalAvatar;
       }
 
       if (!name) {
@@ -2448,26 +2447,42 @@
         const rawData = evt.target.result;
         const img = new Image();
         img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const maxDim = 240;
-          let w = img.width;
-          let h = img.height;
-          if (w > h) {
-            if (w > maxDim) {
-              h = Math.round((h * maxDim) / w);
-              w = maxDim;
+          const render = (dim, quality) => {
+            const canvas = document.createElement('canvas');
+            let w = img.width;
+            let h = img.height;
+            if (w > h) {
+              if (w > dim) {
+                h = Math.max(1, Math.round((h * dim) / w));
+                w = dim;
+              }
+            } else {
+              if (h > dim) {
+                w = Math.max(1, Math.round((w * dim) / h));
+                h = dim;
+              }
             }
-          } else {
-            if (h > maxDim) {
-              w = Math.round((w * maxDim) / h);
-              h = maxDim;
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            return canvas.toDataURL('image/jpeg', quality);
+          };
+
+          let compressedDataUrl = '';
+          const qualities = [0.82, 0.7, 0.58, 0.45];
+          outer: for (const dim of [240, 180, 140]) {
+            for (const q of qualities) {
+              const candidate = render(dim, q);
+              if (candidate.length <= 100000) {
+                compressedDataUrl = candidate;
+                break outer;
+              }
             }
           }
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          if (!compressedDataUrl) compressedDataUrl = render(120, 0.4);
 
           const preview = document.getElementById('adminProfilePreview');
           const sidebarAvatar = document.getElementById('adminSidebarAvatar');
@@ -2483,9 +2498,10 @@
           }
 
           const hidden = document.getElementById('adminAvatarHidden');
-          if (hidden) hidden.value = 'local_custom_avatar';
+          if (hidden) hidden.value = compressedDataUrl;
 
-          showAdminToast('Photo loaded and preview updated! Click "Save Profile Changes" to save.');
+          input.value = '';
+          showAdminToast('Photo loaded and preview updated! Click "Save Profile Changes" to save to cloud.');
         };
         img.src = rawData;
       };

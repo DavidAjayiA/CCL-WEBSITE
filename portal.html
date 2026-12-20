@@ -2361,15 +2361,19 @@
       await loadDirectoryFromFirestore();
     };
 
-    function saveProfileToStorage(showToast = false) {
+    function saveProfileToStorage(showToast = false, customSuccessMsg = null) {
       try {
         const userKey = currentProfile && currentProfile.uid ? ('ccl_member_profile_' + currentProfile.uid) : 'ccl_member_profile_active';
-        localStorage.setItem(userKey, JSON.stringify(currentProfile));
+        try {
+          localStorage.setItem(userKey, JSON.stringify(currentProfile));
+        } catch (storageErr) {
+          console.warn('LocalStorage quota warning:', storageErr);
+        }
         syncAllProfileViews();
 
         // Persist authorized fields directly to Cloud Firestore
         if (window.CCL_AUTH && typeof window.CCL_AUTH.updateMemberProfile === 'function') {
-          window.CCL_AUTH.updateMemberProfile({
+          return window.CCL_AUTH.updateMemberProfile({
             name: currentProfile.name,
             headline: currentProfile.headline,
             bio: currentProfile.bio,
@@ -2378,17 +2382,39 @@
             jobRole: (currentProfile.experience && currentProfile.experience[0] && currentProfile.experience[0].role) || '',
             cohort: (currentProfile.cclHistory && currentProfile.cclHistory[0] && currentProfile.cclHistory[0].cohort) || '',
             gradYear: (currentProfile.education && currentProfile.education[0] && currentProfile.education[0].endYear) || ''
+          }).then(res => {
+            if (res && res.success) {
+              if (window.__cclMemberSession) {
+                window.__cclMemberSession.name = currentProfile.name;
+                window.__cclMemberSession.headline = currentProfile.headline;
+                window.__cclMemberSession.bio = currentProfile.bio;
+                window.__cclMemberSession.avatar = currentProfile.avatar;
+              }
+              if (showToast) {
+                showPortalToast(customSuccessMsg || "Profile saved! Credentials updated successfully.");
+              }
+              if (typeof loadDirectoryFromFirestore === 'function') {
+                loadDirectoryFromFirestore();
+              }
+            } else {
+              console.error('Firestore profile update rejected:', res && res.error);
+              showPortalToast((res && res.error) || 'Could not save profile to cloud.');
+            }
+            return res;
           }).catch(err => {
-            console.warn('Firestore update warning:', err);
+            console.error('Firestore update error:', err);
+            showPortalToast('Failed to sync profile to cloud. Please try again.');
+            return { success: false, error: err && err.message };
           });
         }
 
         if (showToast) {
-          showPortalToast("Profile saved! Credentials updated successfully.");
+          showPortalToast(customSuccessMsg || "Profile saved! Credentials updated successfully.");
         }
       } catch (e) {
         console.error('Error saving profile', e);
       }
+      return Promise.resolve({ success: false });
     }
 
     // ─── TOAST NOTIFICATION ───
@@ -2436,12 +2462,48 @@
       });
     }
 
-    // ─── PHOTO UPLOAD WITH HIGH-RES CANVAS COMPRESSION ───
+    // ─── PHOTO UPLOAD WITH ADAPTIVE CANVAS COMPRESSION (FIRESTORE-READY) ───
+    function encodeCompressedAvatar(img, maxDim = 240, maxChars = 100000) {
+      const render = (dim, quality) => {
+        const canvas = document.createElement('canvas');
+        let w = img.width;
+        let h = img.height;
+        if (w > h) {
+          if (w > dim) {
+            h = Math.max(1, Math.round((h * dim) / w));
+            w = dim;
+          }
+        } else {
+          if (h > dim) {
+            w = Math.max(1, Math.round((w * dim) / h));
+            h = dim;
+          }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        return canvas.toDataURL('image/jpeg', quality);
+      };
+
+      const qualities = [0.82, 0.7, 0.58, 0.45];
+      for (const dim of [maxDim, 180, 140]) {
+        for (const q of qualities) {
+          const dataUrl = render(dim, q);
+          if (dataUrl.length <= maxChars) return dataUrl;
+        }
+      }
+      return render(120, 0.4);
+    }
+
     function handlePhotoUpload(input) {
       if (!input || !input.files || !input.files[0]) return;
       const file = input.files[0];
       if (!file.type.startsWith('image/')) {
         alert('Please choose a valid image file (JPEG, PNG, WEBP).');
+        input.value = '';
         return;
       }
 
@@ -2450,34 +2512,18 @@
         const rawData = e.target.result;
         const img = new Image();
         img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const maxDim = 320;
-          let w = img.width;
-          let h = img.height;
-          if (w > h) {
-            if (w > maxDim) {
-              h = Math.round((h * maxDim) / w);
-              w = maxDim;
-            }
-          } else {
-            if (h > maxDim) {
-              w = Math.round((w * maxDim) / h);
-              h = maxDim;
-            }
-          }
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          const compressedDataUrl = encodeCompressedAvatar(img, 240, 100000);
 
           currentProfile.avatar = compressedDataUrl;
-          saveProfileToStorage(true);
-
           const modalPreview = document.getElementById('modalAvatarPreview');
           if (modalPreview) modalPreview.src = compressedDataUrl;
 
-          showPortalToast("Photo uploaded successfully! Profile updated.");
+          saveProfileToStorage(true, "Photo uploaded & saved to your profile!");
+          input.value = '';
+        };
+        img.onerror = function() {
+          alert('Could not read that image file. Please try another JPEG, PNG, or WebP photo.');
+          input.value = '';
         };
         img.src = rawData;
       };
@@ -3497,7 +3543,7 @@
           <div style="height:120px;background:linear-gradient(135deg, #0D4220 0%, #1B6E3A 100%);"></div>
           <div style="padding:0 24px 24px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:-44px;margin-bottom:14px;">
-              <img src="${currentProfile.avatar}" style="width:88px;height:88px;border-radius:50%;border:4px solid #fff;object-fit:cover;box-shadow:0 4px 10px rgba(0,0,0,0.1);">
+              <img src="${escapePortalHtml(getEffectiveAvatar(currentProfile.avatar))}" style="width:88px;height:88px;border-radius:50%;border:4px solid #fff;object-fit:cover;box-shadow:0 4px 10px rgba(0,0,0,0.1);" onerror="this.onerror=null;this.src=DEFAULT_MEMBER_AVATAR;">
               <span style="background:#E9F6EE;color:#1B6E3A;border:1px solid #C4E6D2;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;">
                 ${currentProfile.roleStatus}
               </span>
@@ -3652,7 +3698,7 @@
         memberCardsHtml += `
           <div class="dir-card" data-cat="consultant" id="dirUserCard" style="border: 1.5px solid #1B6E3A; background: #FFFFFF;">
             <div class="dir-card-top">
-              <img id="dirUserAvatar" src="${myAvatar}" alt="${myName}" class="dir-avatar" style="border: 2px solid var(--portal-green);" onerror="this.onerror=null;this.src=DEFAULT_MEMBER_AVATAR;">
+              <img id="dirUserAvatar" src="${escapePortalHtml(myAvatar)}" alt="${myName}" class="dir-avatar" style="border: 2px solid var(--portal-green);" onerror="this.onerror=null;this.src=DEFAULT_MEMBER_AVATAR;">
               <div class="dir-meta">
                 <div style="display:flex;align-items:center;gap:6px;">
                   <h4 id="dirUserName" style="margin:0;">${myName} <span style="font-size:11.5px;color:var(--portal-green);font-weight:700;">(You)</span></h4>
@@ -3689,7 +3735,7 @@
         memberCardsHtml += `
           <div class="dir-card" data-cat="${cat}" style="${isMe ? 'border: 1.5px solid #1B6E3A; background: #FFFFFF;' : 'background: #FFFFFF;'}">
             <div class="dir-card-top">
-              <img src="${avatar}" alt="${name}" class="dir-avatar" style="${isMe ? 'border: 2px solid var(--portal-green);' : ''}" onerror="this.onerror=null;this.src=DEFAULT_MEMBER_AVATAR;">
+              <img src="${escapePortalHtml(avatar)}" alt="${name}" class="dir-avatar" style="${isMe ? 'border: 2px solid var(--portal-green);' : ''}" onerror="this.onerror=null;this.src=DEFAULT_MEMBER_AVATAR;">
               <div class="dir-meta">
                 <div style="display:flex;align-items:center;gap:6px;">
                   <h4 style="margin:0;">${name}${isMe ? ' <span style="font-size:11.5px;color:var(--portal-green);font-weight:700;">(You)</span>' : ''}</h4>

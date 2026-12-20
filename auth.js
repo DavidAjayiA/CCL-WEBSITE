@@ -776,6 +776,30 @@ async function fetchAuthorizedMembers() {
   }
 }
 
+const MAX_AVATAR_DATA_URI_LENGTH = 150000;
+const SAFE_AVATAR_DATA_URI_REGEX = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+function sanitizeAvatarValue(rawAvatar) {
+  const clean = (rawAvatar || '').trim();
+  if (!clean) return { valid: true, value: '' };
+
+  if (clean.toLowerCase().startsWith('data:')) {
+    if (!SAFE_AVATAR_DATA_URI_REGEX.test(clean)) {
+      return { valid: false, error: 'Unsupported profile photo format. Please upload a JPEG, PNG, or WebP image.' };
+    }
+    if (clean.length > MAX_AVATAR_DATA_URI_LENGTH) {
+      return { valid: false, error: 'Profile photo is too large to save. Please choose a smaller image.' };
+    }
+    return { valid: true, value: clean };
+  }
+
+  if (/^\s*(javascript|vbscript):/i.test(clean)) {
+    return { valid: false, error: 'Invalid profile photo URL.' };
+  }
+
+  return { valid: true, value: clean.slice(0, 500) };
+}
+
 async function updateMemberProfile(data) {
   const currentUser = auth.currentUser;
   if (!currentUser) throw new Error('Not authenticated');
@@ -783,7 +807,11 @@ async function updateMemberProfile(data) {
   const name = (data.name || '').trim();
   const headline = (data.headline || '').trim().slice(0, 200);
   const bio = (data.bio || '').trim().slice(0, 1000);
-  const avatar = (data.avatar || '').trim().slice(0, 500);
+  const avatarCheck = sanitizeAvatarValue(data.avatar);
+  if (!avatarCheck.valid) {
+    return { success: false, error: avatarCheck.error };
+  }
+  const avatar = avatarCheck.value;
   const institution = (data.institution || '').trim().slice(0, 120);
   const jobRole = (data.jobRole || '').trim().slice(0, 120);
   const cohort = (data.cohort || '').trim().slice(0, 60);
@@ -794,10 +822,12 @@ async function updateMemberProfile(data) {
   }
 
   try {
-    await updateProfile(currentUser, {
-      displayName: name,
-      photoURL: avatar || null
-    });
+    // Firebase Auth photoURL rejects long base64 data URIs; only sync short URLs there
+    const authProfileUpdate = { displayName: name };
+    if (!avatar || !avatar.startsWith('data:')) {
+      authProfileUpdate.photoURL = avatar || null;
+    }
+    await updateProfile(currentUser, authProfileUpdate);
   } catch (_) {}
 
   const docRef = doc(db, 'users', currentUser.uid);
@@ -818,7 +848,7 @@ async function updateMemberProfile(data) {
     Object.assign(cachedProfile, payload);
   }
 
-  return { success: true, message: 'Profile updated successfully!' };
+  return { success: true, avatar, message: 'Profile updated successfully!' };
 }
 
 async function updateUserGovernance(targetUid, changes, auditAction) {
@@ -867,18 +897,23 @@ async function updateAdminProfile(data) {
   const name = (data.name || '').trim();
   const headline = (data.headline || '').trim().slice(0, 200);
   const bio = (data.bio || '').trim().slice(0, 1000);
-  const avatar = (data.avatar || '').trim().slice(0, 500);
+  const avatarCheck = sanitizeAvatarValue(data.avatar);
+  if (!avatarCheck.valid) {
+    return { success: false, error: avatarCheck.error };
+  }
+  const avatar = avatarCheck.value;
 
   if (name.length < 2 || name.length > 120) {
     return { success: false, error: 'Name must be between 2 and 120 characters.' };
   }
 
-  // Update Firebase Auth profile
+  // Update Firebase Auth profile (skip base64 data URIs for Auth photoURL)
   try {
-    await updateProfile(currentUser, {
-      displayName: name,
-      photoURL: avatar || null
-    });
+    const authProfileUpdate = { displayName: name };
+    if (!avatar || !avatar.startsWith('data:')) {
+      authProfileUpdate.photoURL = avatar || null;
+    }
+    await updateProfile(currentUser, authProfileUpdate);
   } catch (profErr) {
     console.warn('updateProfile warning:', profErr);
   }
@@ -911,7 +946,7 @@ async function updateAdminProfile(data) {
     });
   } catch (_) {}
 
-  return { success: true, message: 'Administrator profile updated successfully!' };
+  return { success: true, avatar, message: 'Administrator profile updated successfully!' };
 }
 
 async function changeAdminPassword(newPassword, currentPassword = null) {

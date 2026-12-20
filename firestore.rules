@@ -21,7 +21,7 @@ rules_version = '2';
 //   - gradYear: string (optional, <= 20 chars; owner-mutable when authorized)
 //   - headline: string (optional, <= 200 chars; owner-mutable when authorized)
 //   - bio: string (optional, <= 1000 chars; owner-mutable when authorized)
-//   - avatar: string (optional, <= 500 chars, disallows javascript:/vbscript:/data: URI schemes; owner-mutable when authorized)
+//   - avatar: string (optional, <= 500 chars URL/asset path OR <= 150,000 chars base64 raster image data URI; owner-mutable when authorized)
 //   - createdAt: timestamp (required, immutable, == request.time on create)
 //   - updatedAt: timestamp (required, == request.time on create and update)
 //   - authorizedAt: timestamp | null (required key, null on create; admin-only mutable)
@@ -162,12 +162,21 @@ service cloud.firestore {
              (data[field] is string && data[field].size() <= maxLen);
     }
 
-    // Validate optional avatar string (bounded length, blocks dangerous script/data URI schemes)
+    // Validate optional avatar string:
+    // - Allows empty string or safe HTTPS/relative asset paths (<= 500 chars, blocking javascript:/vbscript:/data:)
+    // - OR compressed base64 raster image data URIs (jpeg/png/webp only, <= 150,000 chars)
     function isValidOptionalAvatar(data) {
       return !('avatar' in data) ||
              (data.avatar is string &&
-              data.avatar.size() <= 500 &&
-              !data.avatar.lower().matches('\\s*(javascript|vbscript|data):.*'));
+              (
+                (data.avatar.size() <= 500 &&
+                 !data.avatar.lower().matches('\\s*(javascript|vbscript|data):.*')) ||
+                (data.avatar.size() >= 24 &&
+                 data.avatar.size() <= 150000 &&
+                 (data.avatar[0:23] == 'data:image/jpeg;base64,' ||
+                  data.avatar[0:22] == 'data:image/png;base64,' ||
+                  data.avatar[0:23] == 'data:image/webp;base64,'))
+              ));
     }
 
     // ===============================================================
