@@ -1,37 +1,73 @@
 [
   {
-    "title": "Latest Oil Market News and Analysis for Dec. 22",
-    "excerpt": "Oil steadied, with attacks on ships in the Middle East and a meeting between Israel’s new leader and President Donald Trump in focus.",
+    "title": "Anthropic Debuts Claude Opus and Sonnet Models Amid AI Research Restrictions",
+    "excerpt": "Anthropic released Claude Opus 5.6 and Sonnet 5.6 alongside strict new safeguards limiting AI research capabilities.\nThe post Anthropic Debuts Claude Opus and Sonnet Models Amid AI Research Restrictio",
     "date": "Dec 2026",
-    "source": "FEEDS.BLOOMBERG.COM",
-    "url": "https://www.bloomberg.com/news/articles/2026-12-21/latest-oil-market-news-and-analysis-for-dec-22",
+    "source": "VENTUREBURN.COM",
+    "url": "https://ventureburn.com/anthropic-claude-opus-sonnet-restrictions/",
     "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
     "category": "all"
   },
   {
-    "title": "Gold Holds Loss as Rally in Crude Oil Revives Inflation Risks",
-    "excerpt": "Gold held a loss as a recent rise in energy prices revived inflation concerns, sending US Treasury yields and the opportunity cost of holding the metal higher.",
+    "title": "Earendil Raises $25M to Expand Open-Source AI Agent Platform",
+    "excerpt": "Earendil Raises $25M Seed Round Alongside Pi Roam Launch Vienna software startup Earendil has secured $25m in seed capital. The round, led by Union Square Ventures, Accel and Balderton Capital,\nThe po",
     "date": "Dec 2026",
-    "source": "FEEDS.BLOOMBERG.COM",
-    "url": "https://www.bloomberg.com/news/articles/2026-12-21/gold-holds-loss-as-rally-in-crude-oil-revives-inflation-risks",
+    "source": "VENTUREBURN.COM",
+    "url": "https://ventureburn.com/earendil-raises-25m-seed-pi-roam/",
     "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
     "category": "all"
   },
   {
-    "title": "Asian Tech Stocks May Decline as AI Rally Wavers: Markets Wrap",
-    "excerpt": "Asian technology stocks may come under pressure Tuesday after losses in US chipmakers raised fresh doubts over the durability of the artificial intelligence rebound, with thin holiday trading threaten",
+    "title": "Banner Ridge Raises $1.26B for Opportunistic Credit Fund III",
+    "excerpt": "Banner Ridge Closes DSCO Fund III at $1.26B Banner Ridge Partners has raised its third DSCO fund to a $1.26 billion hard cap. Banner Ridge committed $50m to the vehicle.\nThe post Banner Ridge Raises $",
     "date": "Dec 2026",
-    "source": "FEEDS.BLOOMBERG.COM",
-    "url": "https://www.bloomberg.com/news/articles/2026-12-21/tock-market-today-dow-s-p-live-updates",
-    "image": "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=400&h=250&fit=crop",
-    "category": "tech"
+    "source": "VENTUREBURN.COM",
+    "url": "https://ventureburn.com/banner-ridge-raises-126b-opportunistic-credit-fund/",
+    "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
+    "category": "all"
   },
   {
-    "title": "Korea Turns to CEO Behind 1,800% Rally to Fix Its Stock Market",
-    "excerpt": "The chief executive of South Korea’s Meritz Financial Group Inc. repeats a mantra so often that it’s emblazoned on the company’s webpage: a minority shareholder’s share is worth just as much as a majo",
+    "title": "Dalpha Raises $35M to Develop AI Models That Predict Human Behaviour",
+    "excerpt": "Dalpha Raises Series A Funding for Behavioural AI AI company Dalpha, which develops enterprise AI solutions, says it has secured $35 million in Series A financing. The firm, based in\nThe post Dalpha R",
+    "date": "Dec 2026",
+    "source": "VENTUREBURN.COM",
+    "url": "https://ventureburn.com/dalpha-raises-35m-series-a-social-world-models/",
+    "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
+    "category": "all"
+  },
+  {
+    "title": "US Funding Market Pros See Year-End Pressures Lifting Repo Costs",
+    "excerpt": "Wall Street investors are bracing for year-end pressures to push funding costs higher in coming days without significantly disrupting trading.",
     "date": "Dec 2026",
     "source": "FEEDS.BLOOMBERG.COM",
-    "url": "https://www.bloomberg.com/news/articles/2026-12-21/korea-turns-to-ceo-behind-1-800-rally-to-fix-its-stock-market",
+    "url": "https://www.bloomberg.com/news/articles/2026-12-22/us-funding-market-pros-see-year-end-pressures-lifting-repo-costs",
+    "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
+    "category": "all"
+  },
+  {
+    "title": "Radiant World Founder on Fraud Allegations",
+    "excerpt": "Radiant World Founder Pinkesh Nahar has been accused of being behind one of the biggest commodity frauds since Enron. But in a TV interview with Bloomberg's Francine Lacqua he's claimed that fake invo",
+    "date": "Dec 2026",
+    "source": "FEEDS.BLOOMBERG.COM",
+    "url": "https://www.bloomberg.com/news/videos/2026-12-22/radiant-world-founder-on-fraud-allegations-video",
+    "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
+    "category": "all"
+  },
+  {
+    "title": "More Australians Selling Homes at Loss as Property Prices Tumble",
+    "excerpt": "More Australians are having to offload their homes at a loss as a plummeting property market slashes the value of houses and apartments.",
+    "date": "Dec 2026",
+    "source": "FEEDS.BLOOMBERG.COM",
+    "url": "https://www.bloomberg.com/news/articles/2026-12-22/more-australians-selling-homes-at-loss-as-property-prices-tumble",
+    "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
+    "category": "all"
+  },
+  {
+    "title": "Biggest Year of Deals Since 2007 Lures Private Capital to Canada",
+    "excerpt": "Canada is on track for its biggest year of dealmaking in nearly 20 years, and the momentum could extend into 2027 as pension funds and global asset managers join forces to buy assets being shed by com",
+    "date": "Dec 2026",
+    "source": "FEEDS.BLOOMBERG.COM",
+    "url": "https://www.bloomberg.com/news/articles/2026-12-22/biggest-year-of-deals-since-2007-lures-private-capital-to-canada",
     "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
     "category": "all"
   }
