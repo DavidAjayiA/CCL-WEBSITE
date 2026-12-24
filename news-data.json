@@ -1,5 +1,23 @@
 [
   {
+    "title": "Elephantech Raises $68 Million Series F to Fix the Signal Problem Slowing AI Chips",
+    "excerpt": "The spotlight has been on AI chips, while the connecting boards have been ignored. That’s a problem. Signals fade as they pass through a circuit board and chips wait for\nThe post Elephantech Raises $6",
+    "date": "Dec 2026",
+    "source": "VENTUREBURN.COM",
+    "url": "https://ventureburn.com/elephantech-raises-68-million-to-power-next-gen-ai-servers/",
+    "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
+    "category": "all"
+  },
+  {
+    "title": "Anthropic Launches Claude 5.6 Sonnet and Opus Amid Strict Mathematical Safeguards",
+    "excerpt": "Anthropic releases Claude 5.6 Sonnet and Opus with advanced capabilities alongside sweeping new research restrictions.\nThe post Anthropic Launches Claude 5.6 Sonnet and Opus Amid Strict Mathematical S",
+    "date": "Dec 2026",
+    "source": "VENTUREBURN.COM",
+    "url": "https://ventureburn.com/anthropic-claude-5-6-safeguards/",
+    "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
+    "category": "all"
+  },
+  {
     "title": "Which GEO Companies Offer Tools for Tracking Brand Sentiment in AI Search?",
     "excerpt": "Appearing frequently in AI-generated answers doesn’t necessarily mean a brand is being represented favorably. ChatGPT, Gemini, Claude, and Perplexity may mention a business while highlighting outdated",
     "date": "Dec 2026",
@@ -18,56 +36,38 @@
     "category": "all"
   },
   {
-    "title": "OpenAI Launches GPT-6.2 Cyber for Autonomous Exploit Discovery and Direct Patching",
-    "excerpt": "OpenAI introduces GPT-6.2 Cyber and GPT-6.3 Astra, advanced models capable of autonomous exploit discovery and direct binary patching.\nThe post OpenAI Launches GPT-6.2 Cyber for Autonomous Exploit Dis",
-    "date": "Dec 2026",
-    "source": "VENTUREBURN.COM",
-    "url": "https://ventureburn.com/openai-gpt-6-2-cyber-security/",
-    "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
-    "category": "all"
-  },
-  {
-    "title": "How Are Web Apps Created Without a Single Line of Code?",
-    "excerpt": "For a long time, turning a software idea into reality required fluency in programming languages, knowledge of databases, and hours spent debugging. That barrier trapped useful tools inside the minds\nT",
-    "date": "Dec 2026",
-    "source": "VENTUREBURN.COM",
-    "url": "https://ventureburn.com/how-are-web-apps-created-without-a-single-line-of-code/",
-    "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
-    "category": "all"
-  },
-  {
-    "title": "Can China's COMAC Become a Global Aviation Player?",
-    "excerpt": "China's COMAC has unveiled orders for more than 200 aircraft, including a potential landmark C919 deal with Hong Kong's Greater Bay Airlines. AeroDynamic Advisory's Richard Aboulafia says internationa",
+    "title": "Ares Fund to Acquire Green Energy Investor XPLR for $1 Billion",
+    "excerpt": "Affiliates of an Ares Infrastructure Equity fund agreed to buy XPLR Infrastructure LP, an owner of renewable energy assets across the US, for about $1 billion.",
     "date": "Dec 2026",
     "source": "FEEDS.BLOOMBERG.COM",
-    "url": "https://www.bloomberg.com/news/videos/2026-12-24/can-china-s-comac-become-a-global-aviation-player-video",
+    "url": "https://www.bloomberg.com/news/articles/2026-12-24/ares-fund-to-acquire-green-energy-investor-xplr-for-1-billion",
     "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
     "category": "all"
   },
   {
-    "title": "Asian Stocks Rise on Tech Rebound, Trade Truce: Markets Wrap",
-    "excerpt": "Asian stocks gained as a rally in US tech shares and a six-month extension of the US-China trade truce outweighed concerns about tighter chip export curbs.",
+    "title": "Latest Oil Market News and Analysis for Dec. 24",
+    "excerpt": "Oil slipped slightly, extending Wednesday’s retreat, with Iran’s ongoing attacks on merchant shipping doing little to derail the flow of crude through the Strait of Hormuz.",
     "date": "Dec 2026",
     "source": "FEEDS.BLOOMBERG.COM",
-    "url": "https://www.bloomberg.com/news/articles/2026-12-23/stock-market-today-dow-s-p-live-updates",
+    "url": "https://www.bloomberg.com/news/articles/2026-12-23/latest-oil-market-news-and-analysis-for-dec-24",
     "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
     "category": "all"
   },
   {
-    "title": "Carlsberg India Shares Pop 24% on Debut In Boost for Peer IPOs",
-    "excerpt": "Carlsberg India Ltd.’s shares soared on their trading debut Thursday, boding well for a wave of initial public offerings by alcoholic beverage makers seeking to tap growing demand for premium products",
+    "title": "Nobody Wants to Do an MBA Anymore",
+    "excerpt": "The MBA is going to have to change. Applications are falling as AI challenges the value of the degree and government policies make it harder to study in the US explains Bloomberg Opinion Columnist All",
     "date": "Dec 2026",
     "source": "FEEDS.BLOOMBERG.COM",
-    "url": "https://www.bloomberg.com/news/articles/2026-12-24/carlsberg-india-set-to-debut-as-liquor-makers-line-up-ipos",
+    "url": "https://www.bloomberg.com/news/videos/2026-12-23/opinion-nobody-wants-to-do-an-mba-anymore-video",
     "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
     "category": "all"
   },
   {
-    "title": "Foreigners Sell Vietnam Stocks at Record Pace to Chase AI Gains",
-    "excerpt": "Foreign investors are on track to pull a record amount of money from Vietnamese equities this year, as trade tensions and funds’ focus on AI-heavy markets outweigh rapid economic growth.",
+    "title": "Deep-Junk Bond Spreads at Recession Levels Seen as a False Alarm",
+    "excerpt": "The recession signal that’s flaring in one of the riskiest corners of the US corporate-bond market is likely sending a false alarm on the economy, say analysts at firms including Boston Consulting Gro",
     "date": "Dec 2026",
     "source": "FEEDS.BLOOMBERG.COM",
-    "url": "https://www.bloomberg.com/news/articles/2026-12-24/foreigners-sell-vietnam-stocks-at-record-pace-to-chase-ai-gains",
+    "url": "https://www.bloomberg.com/news/articles/2026-12-24/deep-junk-bond-spreads-at-recession-levels-seen-as-a-false-alarm",
     "image": "https://images.unsplash.com/photo-1497993128226-dc7e82b4f1e5?w=400&h=250&fit=crop",
     "category": "all"
   }
